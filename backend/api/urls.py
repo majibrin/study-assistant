@@ -1,8 +1,15 @@
 from django.urls import path
-from .views import explain_note, get_history, clear_history
+from rest_framework_simplejwt.views import TokenRefreshView
+from . import views
 
 urlpatterns = [
-    path('explain/', explain_note),
-    path('saved/', get_history),
-    path('clear/', clear_history),
+    path('register/', views.register, name='register'),
+    path('login/', views.login_view, name='login'),
+    path('logout/', views.logout_view, name='logout'),
+    path('explain/', views.explain_note, name='explain'),
+    path('saved/', views.get_history, name='history'),
+    path('clear/', views.clear_history, name='clear'),
+    path('token/refresh/', TokenRefreshView.as_view(), name='token_refresh'),
+    path('stats/', views.user_stats, name='stats'),
+    path('profile/update/', views.update_profile, name='update_profile'),
 ]
