@@ -73,7 +73,7 @@ def logout_view(request):
 @api_view(['GET'])
 @permission_classes([IsAuthenticated])
 def user_stats(request):
-    profile = request.user.profile
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
     serializer = UserProfileSerializer(profile)
     return Response(serializer.data)
 
@@ -81,7 +81,7 @@ def user_stats(request):
 @api_view(['PATCH'])
 @permission_classes([IsAuthenticated])
 def update_profile(request):
-    profile = request.user.profile
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
     serializer = UserProfileSerializer(profile, data=request.data, partial=True)
     if serializer.is_valid():
         serializer.save()
@@ -98,7 +98,7 @@ def explain_note(request):
     if not note_text:
         return Response({'error': 'No note provided.'}, status=400)
 
-    profile = request.user.profile
+    profile, _ = UserProfile.objects.get_or_create(user=request.user)
 
     # Single Gemini call — three outputs
     result = analyze_note(note_text, profile)

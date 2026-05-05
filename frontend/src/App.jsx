@@ -18,6 +18,65 @@ const Wrap = ({ children, centered = false }) => (
     </div>
   );
 
+
+function QuestionsScreen({ questions, onBack }) {
+  const [selected, setSelected] = React.useState({});
+
+  const handleSelect = (qi, opt) => {
+    setSelected(prev => ({ ...prev, [qi]: opt }));
+  };
+
+  return (
+    <div style={{ width: '100%' }}>
+      <div style={{ background: '#fdfdfd', padding: '20px', borderRadius: '12px', border: '1px solid #eee', marginBottom: '20px', width: '100%', boxSizing: 'border-box' }}>
+        <h3 style={{ textAlign: 'center', marginBottom: '15px' }}>Practice Questions</h3>
+        {questions.map((q, i) => {
+          const isObj = typeof q === 'object' && q.question;
+          const picked = selected[i];
+          return (
+            <div key={i} style={{ padding: '10px', background: '#f1f2f6', borderRadius: '5px', marginBottom: '20px', textAlign: 'left' }}>
+              <p style={{ fontWeight: 'bold', marginBottom: '10px' }}>Q{i + 1}: {isObj ? q.question : q}</p>
+              {isObj && q.options && (
+                <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
+                  {q.options.map((opt, j) => {
+                    const isCorrect = opt.startsWith(q.answer + '.');
+                    const isPicked = picked === opt;
+                    let bg = '#fff';
+                    let color = '#2c3e50';
+                    let fw = 'normal';
+                    if (picked) {
+                      if (isCorrect) { bg = '#d5f5e3'; color = '#1e8449'; fw = 'bold'; }
+                      else if (isPicked) { bg = '#fdecea'; color = '#c0392b'; }
+                    }
+                    return (
+                      <li key={j}
+                        onClick={() => !picked && handleSelect(i, opt)}
+                        style={{
+                          padding: '8px 12px', marginBottom: '6px', borderRadius: '6px',
+                          background: bg, fontWeight: fw, color: color,
+                          cursor: picked ? 'default' : 'pointer',
+                          border: isPicked ? '2px solid #c0392b' : isCorrect && picked ? '2px solid #1e8449' : '1px solid #ddd'
+                        }}>
+                        {opt} {picked && isCorrect ? '✓' : ''}{picked && isPicked && !isCorrect ? '✗' : ''}
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+              {picked && (
+                <p style={{ marginTop: '8px', fontSize: '0.85rem', color: picked.startsWith(q.answer + '.') ? '#1e8449' : '#c0392b', fontWeight: 'bold' }}>
+                  {picked.startsWith(q.answer + '.') ? '✅ Correct!' : `❌ Wrong. Correct answer: ${q.answer}`}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <button onClick={onBack} style={{ width: '100%', padding: '16px', background: '#27ae60', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '1rem' }}>Back to Explanation</button>
+    </div>
+  );
+}
+
 export default function App() {
   const [screen, setScreen] = useState('landing');
   const [note, setNote] = useState('');
@@ -77,6 +136,9 @@ export default function App() {
     localStorage.clear();
     setToken(null);
     setUsername(null);
+    setNote('');
+    setResult(null);
+    setHistory([]);
     setScreen('landing');
   };
 
@@ -86,6 +148,7 @@ export default function App() {
     try {
       const res = await authAxios.post('/explain/', { note });
       setResult(res.data);
+      setNote('');
       setScreen('explanation');
     } catch (e) { alert('AI error, try again!'); }
     setLoading(false);
@@ -109,9 +172,13 @@ export default function App() {
 
   const formatText = (text) => {
     return text.split('\n').map((line, i) => {
-      if (line.startsWith('**')) return <p key={i}><strong>{line.replaceAll('**', '')}</strong></p>;
-      if (line.startsWith('*')) return <li key={i} style={{ marginBottom: '5px' }}>{line.replace('*', '')}</li>;
-      return <p key={i} style={{ lineHeight: '1.6' }}>{line}</p>;
+      if (!line.trim()) return null;
+      const parts = line.split(/\*\*(.*?)\*\*/g);
+      const rendered = parts.map((part, j) =>
+        j % 2 === 1 ? <strong key={j}>{part}</strong> : part
+      );
+      if (line.startsWith('*')) return <li key={i} style={{ marginBottom: '5px' }}>{rendered}</li>;
+      return <p key={i} style={{ lineHeight: '1.6' }}>{rendered}</p>;
     });
   };
 
@@ -195,7 +262,7 @@ export default function App() {
           <textarea style={textareaStyle} value={note}
             onChange={e => setNote(e.target.value)}
             placeholder="E.g. Law of Contract..." />
-          <button onClick={handleExplain} style={btnStyle}>Explain This</button>
+          <button onClick={handleExplain} disabled={loading} style={{ ...btnStyle, background: loading ? '#95a5a6' : '#27ae60', cursor: loading ? 'not-allowed' : 'pointer' }}>{loading ? 'Analyzing...' : 'Explain This'}</button>
           <button onClick={() => setScreen('home')} style={linkBtn}>Back</button>
         </>
       )}
@@ -212,15 +279,10 @@ export default function App() {
       )}
 
       {screen === 'questions' && result && (
-        <>
-          <div style={cardStyle}>
-            <h3 style={{ textAlign: 'center', marginBottom: '15px' }}>Practice Questions</h3>
-            {result.questions.map((q, i) => (
-              <div key={i} style={questionBox}><strong>Q{i + 1}:</strong> {q}</div>
-            ))}
-          </div>
-          <button onClick={() => setScreen('explanation')} style={btnStyle}>Back to Explanation</button>
-        </>
+        <QuestionsScreen
+          questions={result.questions}
+          onBack={() => setScreen('explanation')}
+        />
       )}
 
       {screen === 'history' && (
