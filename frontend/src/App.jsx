@@ -12,12 +12,14 @@ import Input from './components/screens/Input';
 import Explanation from './components/screens/Explanation';
 import Questions from './components/screens/Questions';
 import History from './components/screens/History';
+import Dashboard from './components/screens/Dashboard';
 
 const AUTH_SCREENS = ['landing', 'login', 'register'];
 
 const EMPTY_PROFILE = {
   university: '', department: '', city: '',
-  language: 'english', level: '', study_goal: '', exam_focus: ''
+  language: 'english', level: '', study_goal: '', exam_focus: '',
+  streak: 0, total_notes: 0, topic_stats: {}
 };
 
 export default function App() {
@@ -54,6 +56,9 @@ export default function App() {
         level: res.data.level || '',
         study_goal: res.data.study_goal || '',
         exam_focus: res.data.exam_focus || '',
+        streak: res.data.streak || 0,
+        total_notes: res.data.total_notes || 0,
+        topic_stats: res.data.topic_stats || {},
       });
     } catch (e) {}
   };
@@ -83,7 +88,8 @@ export default function App() {
       const newToken = res.data.access;
       setToken(newToken);
       setUsername(res.data.username);
-      await fetchProfile(makeAuthAxios(newToken));
+      const ax = makeAuthAxios(newToken);
+      await fetchProfile(ax);
       setScreen('home');
     } catch (e) {
       setAuthError(e.response?.data?.error || 'Login failed.');
@@ -128,6 +134,7 @@ export default function App() {
       setSubmitted(false);
       setScore(null);
       setNote('');
+      await fetchProfile();
       setScreen('explanation');
     } catch (e) { alert('AI error, try again!'); }
     setLoading(false);
@@ -139,6 +146,7 @@ export default function App() {
       const res = await studyAPI.submitQuiz(authAxios, result.id, selected);
       setScore(res.data.score);
       setSubmitted(true);
+      await fetchProfile();
     } catch (e) { alert('Failed to submit quiz.'); }
   };
 
@@ -152,6 +160,17 @@ export default function App() {
     setLoading(false);
   };
 
+  const fetchDashboard = async () => {
+    setLoading(true);
+    try {
+      await fetchProfile();
+      const res = await studyAPI.getHistory(authAxios);
+      setHistory(res.data);
+      setScreen('dashboard');
+    } catch (e) { alert('Could not load dashboard'); }
+    setLoading(false);
+  };
+
   const clearHistory = async () => {
     if (!window.confirm('Clear all saved studies?')) return;
     await studyAPI.clearHistory(authAxios);
@@ -161,6 +180,10 @@ export default function App() {
   const handleSelect = (qi, idx) => {
     if (!submitted) setSelected(prev => ({ ...prev, [qi]: idx }));
   };
+
+  const weakTopics = Object.entries(profile.topic_stats || {})
+    .filter(([, count]) => count >= 5)
+    .map(([t]) => t);
 
   if (loading) return <Loader />;
 
@@ -180,7 +203,7 @@ export default function App() {
       {screen === 'login' && <Login form={form} onChange={(k, v) => setForm(f => ({ ...f, [k]: v }))} onSubmit={handleLogin} onRegisterLink={() => setScreen('register')} error={authError} />}
       {screen === 'register' && <Register form={form} onChange={(k, v) => setForm(f => ({ ...f, [k]: v }))} onSubmit={handleRegister} onLoginLink={() => setScreen('login')} error={authError} />}
       {screen === 'profile' && <Profile profile={profile} onChange={(k, v) => setProfile(p => ({ ...p, [k]: v }))} onSave={handleSaveProfile} onSkip={() => setScreen('home')} message={profileMsg} />}
-      {screen === 'home' && <Home onStudy={() => setScreen('input')} onLibrary={fetchHistory} />}
+      {screen === 'home' && <Home onStudy={() => setScreen('input')} onLibrary={fetchHistory} onDashboard={fetchDashboard} profile={profile} weakTopics={weakTopics} />}
       {screen === 'input' && <Input note={note} onChange={setNote} onSubmit={handleExplain} onBack={() => setScreen('home')} loading={loading} />}
       {screen === 'explanation' && result && <Explanation result={result} onQuestions={() => setScreen('questions')} onHome={() => setScreen('home')} />}
       {screen === 'questions' && result && (
@@ -194,7 +217,8 @@ export default function App() {
           score={score}
         />
       )}
-      {screen === 'history' && <History history={history} onOpen={(s) => { setResult(s); setSelected({}); setSubmitted(false); setScore(null); setScreen('explanation'); }} onClear={clearHistory} onHome={() => setScreen('home')} />}
+      {screen === 'history' && <History history={history} onOpen={(s) => { setResult(s); setSelected({}); setSubmitted(!!s.score); setScore(s.score ?? null); setScreen('explanation'); }} onClear={clearHistory} onHome={() => setScreen('home')} />}
+      {screen === 'dashboard' && <Dashboard profile={profile} notes={history} onHome={() => setScreen('home')} onStudy={() => setScreen('input')} />}
     </Layout>
   );
 }
