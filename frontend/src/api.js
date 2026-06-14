@@ -1,20 +1,26 @@
 import axios from 'axios';
+import { API } from './constants';
 
-// One variable to rule them all. 
-// Change this to your Termux/Local IP if testing on a physical phone.
-const API_BASE_URL = 'http://127.0.0.1:8000/api';
+export const publicAxios = axios.create({ baseURL: API });
 
-const apiClient = axios.create({
-  baseURL: API_BASE_URL,
-  headers: {
-    'Content-Type': 'application/json',
-  },
+export const makeAuthAxios = (token) => axios.create({
+  baseURL: API,
+  headers: { Authorization: `Bearer ${token}` }
 });
 
-export const studyAPI = {
-  explainNote: (note) => apiClient.post('/explain/', { note }),
-  getHistory: () => apiClient.get('/saved/'),
-  clearHistory: () => apiClient.delete('/clear/'),
+export const authAPI = {
+  register: (data) => publicAxios.post('/register/', data),
+  login: (data) => publicAxios.post('/login/', data),
+  logout: (authAxios, refresh) => authAxios.post('/logout/', { refresh }),
 };
 
-export default apiClient;
+export const profileAPI = {
+  get: (authAxios) => authAxios.get('/stats/'),
+  update: (authAxios, data) => authAxios.patch('/profile/update/', data),
+};
+
+export const studyAPI = {
+  explain: (authAxios, note) => authAxios.post('/explain/', { note }),
+  getHistory: (authAxios) => authAxios.get('/saved/'),
+  clearHistory: (authAxios) => authAxios.delete('/clear/'),
+};

@@ -2,18 +2,11 @@ import React from 'react';
 
 const Layout = ({ children, centered = false }) => (
   <div style={{
-    display: 'flex', 
-    flexDirection: 'column', 
-    alignItems: 'center', 
+    display: 'flex', flexDirection: 'column', alignItems: 'center',
     justifyContent: centered ? 'center' : 'flex-start',
-    minHeight: '100vh', 
-    width: '100%', 
-    padding: '20px',
-    boxSizing: 'border-box',
-    backgroundColor: '#fff',
-    fontFamily: 'sans-serif'
+    width: '100%', minHeight: '100vh', padding: '20px', boxSizing: 'border-box'
   }}>
-    <div style={{ width: '100%', maxWidth: '500px', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
+    <div style={{ width: '100%', maxWidth: '500px', textAlign: 'center' }}>
       {children}
     </div>
   </div>
