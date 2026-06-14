@@ -4,6 +4,8 @@ from rest_framework.response import Response
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.contrib.auth.models import User
 from django.contrib.auth import authenticate
+from django.utils import timezone
+from datetime import date, timedelta
 from .models import StudyNote, UserProfile
 from .serializers import StudyNoteSerializer, UserProfileSerializer
 from .ai_engine import analyze_note
@@ -99,15 +101,12 @@ def explain_note(request):
         return Response({'error': 'No note provided.'}, status=400)
 
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
-
-    # Single Gemini call — three outputs
     result = analyze_note(note_text, profile)
 
     explanation = result.get('explanation', '')
     questions = result.get('questions', [])
     topic = result.get('topic', 'Unknown')
 
-    # Save note
     obj = StudyNote.objects.create(
         user=request.user,
         note=note_text,
@@ -116,16 +115,77 @@ def explain_note(request):
         topic=topic,
     )
 
-    # Update usage count
+    # Update total notes
     profile.total_notes += 1
 
     # Update topic_stats
     stats = profile.topic_stats or {}
     stats[topic] = stats.get(topic, 0) + 1
     profile.topic_stats = stats
+
+    # Update streak
+    today = date.today()
+    if profile.last_study_date == today:
+        pass  # already studied today
+    elif profile.last_study_date == today - timedelta(days=1):
+        profile.streak += 1
+    else:
+        profile.streak = 1
+    profile.last_study_date = today
+
     profile.save()
 
     return Response(StudyNoteSerializer(obj).data)
+
+
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def submit_quiz(request):
+    note_id = request.data.get('note_id')
+    answers = request.data.get('answers')  # {question_index: selected_option_index}
+
+    if not note_id or answers is None:
+        return Response({'error': 'note_id and answers required.'}, status=400)
+
+    try:
+        note = StudyNote.objects.get(id=note_id, user=request.user)
+    except StudyNote.DoesNotExist:
+        return Response({'error': 'Note not found.'}, status=404)
+
+    questions = note.questions
+    total = len(questions)
+    correct = 0
+    results = []
+
+    for i, q in enumerate(questions):
+        correct_idx = ['A', 'B', 'C', 'D'].index(q['answer'])
+        selected_idx = answers.get(str(i))
+        is_correct = selected_idx == correct_idx
+        if is_correct:
+            correct += 1
+        results.append({
+            'question': q['question'],
+            'selected': selected_idx,
+            'correct_idx': correct_idx,
+            'is_correct': is_correct,
+        })
+
+    score = round((correct / total) * 100) if total > 0 else 0
+
+    note.quiz_results = results
+    note.score = score
+    note.save()
+
+    # Update weak topics in profile
+    profile = request.user.profile
+    stats = profile.topic_stats or {}
+    if score < 50:
+        # Mark topic as weak by boosting count past threshold
+        stats[note.topic] = max(stats.get(note.topic, 0), 5)
+    profile.topic_stats = stats
+    profile.save()
+
+    return Response({'score': score, 'correct': correct, 'total': total, 'results': results})
 
 
 @api_view(['GET'])

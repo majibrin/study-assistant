@@ -25,6 +25,8 @@ export default function App() {
   const [note, setNote] = useState('');
   const [result, setResult] = useState(null);
   const [selected, setSelected] = useState({});
+  const [submitted, setSubmitted] = useState(false);
+  const [score, setScore] = useState(null);
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState([]);
   const [token, setToken] = useState(localStorage.getItem('access') || null);
@@ -98,6 +100,8 @@ export default function App() {
     setNote('');
     setResult(null);
     setSelected({});
+    setSubmitted(false);
+    setScore(null);
     setHistory([]);
     setProfile(EMPTY_PROFILE);
     setScreen('landing');
@@ -121,10 +125,21 @@ export default function App() {
       const res = await studyAPI.explain(authAxios, note);
       setResult(res.data);
       setSelected({});
+      setSubmitted(false);
+      setScore(null);
       setNote('');
       setScreen('explanation');
     } catch (e) { alert('AI error, try again!'); }
     setLoading(false);
+  };
+
+  const handleSubmitQuiz = async () => {
+    if (Object.keys(selected).length === 0) return alert('Answer at least one question first.');
+    try {
+      const res = await studyAPI.submitQuiz(authAxios, result.id, selected);
+      setScore(res.data.score);
+      setSubmitted(true);
+    } catch (e) { alert('Failed to submit quiz.'); }
   };
 
   const fetchHistory = async () => {
@@ -144,7 +159,7 @@ export default function App() {
   };
 
   const handleSelect = (qi, idx) => {
-    setSelected(prev => ({ ...prev, [qi]: idx }));
+    if (!submitted) setSelected(prev => ({ ...prev, [qi]: idx }));
   };
 
   if (loading) return <Loader />;
@@ -168,8 +183,18 @@ export default function App() {
       {screen === 'home' && <Home onStudy={() => setScreen('input')} onLibrary={fetchHistory} />}
       {screen === 'input' && <Input note={note} onChange={setNote} onSubmit={handleExplain} onBack={() => setScreen('home')} loading={loading} />}
       {screen === 'explanation' && result && <Explanation result={result} onQuestions={() => setScreen('questions')} onHome={() => setScreen('home')} />}
-      {screen === 'questions' && result && <Questions questions={result.questions} selected={selected} onSelect={handleSelect} onBack={() => setScreen('explanation')} />}
-      {screen === 'history' && <History history={history} onOpen={(s) => { setResult(s); setSelected({}); setScreen('explanation'); }} onClear={clearHistory} onHome={() => setScreen('home')} />}
+      {screen === 'questions' && result && (
+        <Questions
+          questions={result.questions}
+          selected={selected}
+          onSelect={handleSelect}
+          onBack={() => setScreen('explanation')}
+          onSubmit={handleSubmitQuiz}
+          submitted={submitted}
+          score={score}
+        />
+      )}
+      {screen === 'history' && <History history={history} onOpen={(s) => { setResult(s); setSelected({}); setSubmitted(false); setScore(null); setScreen('explanation'); }} onClear={clearHistory} onHome={() => setScreen('home')} />}
     </Layout>
   );
 }

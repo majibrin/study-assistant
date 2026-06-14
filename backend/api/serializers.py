@@ -17,15 +17,16 @@ class UserProfileSerializer(serializers.ModelSerializer):
             'email',
             'university',
             'department',
-            'course',
             'city',
             'language',
             'level',
             'study_goal',
             'exam_focus',
             'topic_stats',
+            'streak',
+            'last_study_date',
             'total_notes',
             'last_active',
             'created_at',
         ]
-        read_only_fields = ['total_notes', 'last_active', 'created_at', 'topic_stats']
+        read_only_fields = ['total_notes', 'last_active', 'created_at', 'topic_stats', 'streak', 'last_study_date']

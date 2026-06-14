@@ -21,6 +21,7 @@ export const profileAPI = {
 
 export const studyAPI = {
   explain: (authAxios, note) => authAxios.post('/explain/', { note }),
+  submitQuiz: (authAxios, note_id, answers) => authAxios.post('/quiz/submit/', { note_id, answers }),
   getHistory: (authAxios) => authAxios.get('/saved/'),
   clearHistory: (authAxios) => authAxios.delete('/clear/'),
 };
