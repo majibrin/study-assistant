@@ -5,25 +5,23 @@ const API = 'http://127.0.0.1:8000/api';
 const LOGO_URL = "https://res.cloudinary.com/dys8am55x/image/upload/v1768131222/logo_rk0anr.png";
 const LOADER_URL = "https://res.cloudinary.com/dys8am55x/image/upload/v1768131222/loader_riacbw.png";
 
-
 const Wrap = ({ children, centered = false }) => (
-    <div style={{
-      display: 'flex', flexDirection: 'column', alignItems: 'center',
-      justifyContent: centered ? 'center' : 'flex-start',
-      width: '100%', minHeight: '100vh', padding: '20px', boxSizing: 'border-box'
-    }}>
-      <div style={{ width: '100%', maxWidth: '500px', textAlign: 'center' }}>
-        {children}
-      </div>
+  <div style={{
+    display: 'flex', flexDirection: 'column', alignItems: 'center',
+    justifyContent: centered ? 'center' : 'flex-start',
+    width: '100%', minHeight: '100vh', padding: '20px', boxSizing: 'border-box'
+  }}>
+    <div style={{ width: '100%', maxWidth: '500px', textAlign: 'center' }}>
+      {children}
     </div>
-  );
-
+  </div>
+);
 
 function QuestionsScreen({ questions, onBack }) {
   const [selected, setSelected] = React.useState({});
 
-  const handleSelect = (qi, opt) => {
-    setSelected(prev => ({ ...prev, [qi]: opt }));
+  const handleSelect = (qi, idx) => {
+    setSelected(prev => ({ ...prev, [qi]: idx }));
   };
 
   return (
@@ -33,39 +31,40 @@ function QuestionsScreen({ questions, onBack }) {
         {questions.map((q, i) => {
           const isObj = typeof q === 'object' && q.question;
           const picked = selected[i];
+          const correctIdx = ['A','B','C','D'].indexOf(q.answer);
           return (
             <div key={i} style={{ padding: '10px', background: '#f1f2f6', borderRadius: '5px', marginBottom: '20px', textAlign: 'left' }}>
               <p style={{ fontWeight: 'bold', marginBottom: '10px' }}>Q{i + 1}: {isObj ? q.question : q}</p>
               {isObj && q.options && (
                 <ul style={{ listStyle: 'none', padding: 0, margin: 0 }}>
                   {q.options.map((opt, j) => {
-                    const isCorrect = opt.startsWith(q.answer + '.');
-                    const isPicked = picked === opt;
+                    const isCorrect = j === correctIdx;
+                    const isPicked = picked === j;
                     let bg = '#fff';
                     let color = '#2c3e50';
                     let fw = 'normal';
-                    if (picked) {
+                    if (picked !== undefined) {
                       if (isCorrect) { bg = '#d5f5e3'; color = '#1e8449'; fw = 'bold'; }
                       else if (isPicked) { bg = '#fdecea'; color = '#c0392b'; }
                     }
                     return (
                       <li key={j}
-                        onClick={() => !picked && handleSelect(i, opt)}
+                        onClick={() => picked === undefined && handleSelect(i, j)}
                         style={{
                           padding: '8px 12px', marginBottom: '6px', borderRadius: '6px',
                           background: bg, fontWeight: fw, color: color,
-                          cursor: picked ? 'default' : 'pointer',
-                          border: isPicked ? '2px solid #c0392b' : isCorrect && picked ? '2px solid #1e8449' : '1px solid #ddd'
+                          cursor: picked === undefined ? 'pointer' : 'default',
+                          border: isPicked ? '2px solid #c0392b' : isCorrect && picked !== undefined ? '2px solid #1e8449' : '1px solid #ddd'
                         }}>
-                        {opt} {picked && isCorrect ? '✓' : ''}{picked && isPicked && !isCorrect ? '✗' : ''}
+                        {['A','B','C','D'][j]}. {opt} {picked !== undefined && isCorrect ? '✓' : ''}{picked !== undefined && isPicked && !isCorrect ? '✗' : ''}
                       </li>
                     );
                   })}
                 </ul>
               )}
-              {picked && (
-                <p style={{ marginTop: '8px', fontSize: '0.85rem', color: picked.startsWith(q.answer + '.') ? '#1e8449' : '#c0392b', fontWeight: 'bold' }}>
-                  {picked.startsWith(q.answer + '.') ? '✅ Correct!' : `❌ Wrong. Correct answer: ${q.answer}`}
+              {picked !== undefined && (
+                <p style={{ marginTop: '8px', fontSize: '0.85rem', color: picked === correctIdx ? '#1e8449' : '#c0392b', fontWeight: 'bold' }}>
+                  {picked === correctIdx ? '✅ Correct!' : `❌ Wrong. Correct answer: ${q.answer}`}
                 </p>
               )}
             </div>
@@ -87,6 +86,11 @@ export default function App() {
   const [username, setUsername] = useState(localStorage.getItem('username') || null);
   const [form, setForm] = useState({ username: '', email: '', password: '' });
   const [authError, setAuthError] = useState('');
+  const [profile, setProfile] = useState({
+    university: '', department: '', course: '', city: '',
+    language: 'english', level: '', study_goal: '', exam_focus: ''
+  });
+  const [profileMsg, setProfileMsg] = useState('');
 
   const authAxios = useMemo(() => axios.create({
     baseURL: API,
@@ -98,6 +102,22 @@ export default function App() {
     else setScreen('landing');
   }, [token]);
 
+  const fetchProfile = async (ax) => {
+    try {
+      const res = await (ax || authAxios).get('/stats/');
+      setProfile({
+        university: res.data.university || '',
+        department: res.data.department || '',
+        course: res.data.course || '',
+        city: res.data.city || '',
+        language: res.data.language || 'english',
+        level: res.data.level || '',
+        study_goal: res.data.study_goal || '',
+        exam_focus: res.data.exam_focus || '',
+      });
+    } catch (e) {}
+  };
+
   const handleRegister = async () => {
     setAuthError('');
     try {
@@ -107,6 +127,7 @@ export default function App() {
       localStorage.setItem('username', res.data.username);
       setToken(res.data.access);
       setUsername(res.data.username);
+      setScreen('profile');
     } catch (e) {
       setAuthError(e.response?.data?.error || 'Registration failed.');
     }
@@ -122,8 +143,12 @@ export default function App() {
       localStorage.setItem('access', res.data.access);
       localStorage.setItem('refresh', res.data.refresh);
       localStorage.setItem('username', res.data.username);
-      setToken(res.data.access);
+      const newToken = res.data.access;
+      setToken(newToken);
       setUsername(res.data.username);
+      const ax = axios.create({ baseURL: API, headers: { Authorization: `Bearer ${newToken}` } });
+      await fetchProfile(ax);
+      setScreen('home');
     } catch (e) {
       setAuthError(e.response?.data?.error || 'Login failed.');
     }
@@ -139,7 +164,19 @@ export default function App() {
     setNote('');
     setResult(null);
     setHistory([]);
+    setProfile({ university: '', department: '', course: '', city: '', language: 'english', level: '', study_goal: '', exam_focus: '' });
     setScreen('landing');
+  };
+
+  const handleSaveProfile = async () => {
+    setProfileMsg('');
+    try {
+      await authAxios.patch('/profile/update/', profile);
+      setProfileMsg('Profile saved!');
+      setTimeout(() => { setProfileMsg(''); setScreen('home'); }, 1000);
+    } catch (e) {
+      setProfileMsg('Failed to save profile.');
+    }
   };
 
   const handleExplain = async () => {
@@ -182,7 +219,6 @@ export default function App() {
     });
   };
 
-
   if (loading) return (
     <div style={{
       position: 'fixed', top: 0, left: 0, width: '100%', height: '100%',
@@ -196,15 +232,18 @@ export default function App() {
     </div>
   );
 
+  const authScreens = ['landing', 'login', 'register'];
+
   return (
-    <Wrap centered={['landing', 'login', 'register'].includes(screen)}>
+    <Wrap centered={authScreens.includes(screen)}>
       <style>{`body, html, #root { margin: 0; padding: 0; width: 100%; } p, li { text-align: left; }`}</style>
 
-      {!['landing', 'login', 'register'].includes(screen) && (
+      {!authScreens.includes(screen) && (
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '20px' }}>
           <img src={LOGO_URL} style={{ width: '90px' }} alt="Thinkora" />
           <div style={{ textAlign: 'right' }}>
             <small style={{ color: '#7f8c8d' }}>Hi, {username}</small><br />
+            <button onClick={() => { fetchProfile(); setScreen('profile'); }} style={{ ...linkBtn, marginTop: '2px' }}>Profile</button>
             <button onClick={handleLogout} style={linkBtn}>Logout</button>
           </div>
         </div>
@@ -248,6 +287,68 @@ export default function App() {
         </>
       )}
 
+      {screen === 'profile' && (
+        <>
+          <h3 style={{ marginBottom: '5px' }}>Your Profile</h3>
+          <p style={{ color: '#7f8c8d', fontSize: '0.9rem', marginBottom: '20px', textAlign: 'center' }}>
+            This helps Thinkora personalize explanations for you.
+          </p>
+          {profileMsg && (
+            <p style={{ ...errorStyle, background: profileMsg === 'Profile saved!' ? '#d5f5e3' : '#fdecea', color: profileMsg === 'Profile saved!' ? '#1e8449' : '#c0392b' }}>
+              {profileMsg}
+            </p>
+          )}
+          <input style={inputStyle} placeholder="University (e.g. GSU, UNILAG)" value={profile.university}
+            onChange={e => setProfile(p => ({ ...p, university: e.target.value }))} />
+          <input style={inputStyle} placeholder="Department (e.g. Computer Science)" value={profile.department}
+            onChange={e => setProfile(p => ({ ...p, department: e.target.value }))} />
+          <input style={inputStyle} placeholder="Course (e.g. Data Structures)" value={profile.course}
+            onChange={e => setProfile(p => ({ ...p, course: e.target.value }))} />
+          <input style={inputStyle} placeholder="City (e.g. Gombe, Lagos)" value={profile.city}
+            onChange={e => setProfile(p => ({ ...p, city: e.target.value }))} />
+
+          <select style={inputStyle} value={profile.language}
+            onChange={e => setProfile(p => ({ ...p, language: e.target.value }))}>
+            <option value="english">English</option>
+            <option value="pidgin">Pidgin</option>
+            <option value="hausa">Hausa</option>
+            <option value="yoruba">Yoruba</option>
+            <option value="igbo">Igbo</option>
+          </select>
+
+          <select style={inputStyle} value={profile.level}
+            onChange={e => setProfile(p => ({ ...p, level: e.target.value }))}>
+            <option value="">Select Level</option>
+            <option value="100">100 Level</option>
+            <option value="200">200 Level</option>
+            <option value="300">300 Level</option>
+            <option value="400">400 Level</option>
+            <option value="500">500 Level</option>
+            <option value="600">600 Level</option>
+          </select>
+
+          <select style={inputStyle} value={profile.study_goal}
+            onChange={e => setProfile(p => ({ ...p, study_goal: e.target.value }))}>
+            <option value="">Select Study Goal</option>
+            <option value="pass">Pass Exams</option>
+            <option value="deep">Deep Understanding</option>
+            <option value="both">Both</option>
+          </select>
+
+          <select style={inputStyle} value={profile.exam_focus}
+            onChange={e => setProfile(p => ({ ...p, exam_focus: e.target.value }))}>
+            <option value="">Select Exam Focus</option>
+            <option value="waec">WAEC</option>
+            <option value="jamb">JAMB</option>
+            <option value="university">University Exams</option>
+            <option value="professional">Professional Certs</option>
+          </select>
+
+          <button onClick={handleSaveProfile} style={btnStyle}>Save Profile</button>
+          <button onClick={() => setScreen('home')} style={linkBtn}>Skip for now</button>
+        </>
+      )}
+
       {screen === 'home' && (
         <>
           <h3 style={{ marginBottom: '20px' }}>What are you studying today?</h3>
@@ -262,7 +363,9 @@ export default function App() {
           <textarea style={textareaStyle} value={note}
             onChange={e => setNote(e.target.value)}
             placeholder="E.g. Law of Contract..." />
-          <button onClick={handleExplain} disabled={loading} style={{ ...btnStyle, background: loading ? '#95a5a6' : '#27ae60', cursor: loading ? 'not-allowed' : 'pointer' }}>{loading ? 'Analyzing...' : 'Explain This'}</button>
+          <button onClick={handleExplain} disabled={loading} style={{ ...btnStyle, background: loading ? '#95a5a6' : '#27ae60', cursor: loading ? 'not-allowed' : 'pointer' }}>
+            {loading ? 'Analyzing...' : 'Explain This'}
+          </button>
           <button onClick={() => setScreen('home')} style={linkBtn}>Back</button>
         </>
       )}
@@ -305,11 +408,10 @@ export default function App() {
 }
 
 const btnStyle = { width: '100%', padding: '16px', background: '#27ae60', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '1rem', display: 'block' };
-const inputStyle = { width: '100%', padding: '14px', borderRadius: '8px', border: '1px solid #ddd', marginBottom: '12px', fontSize: '1rem', boxSizing: 'border-box' };
+const inputStyle = { width: '100%', padding: '14px', borderRadius: '8px', border: '1px solid #ddd', marginBottom: '12px', fontSize: '1rem', boxSizing: 'border-box', background: '#fff' };
 const textareaStyle = { width: '100%', height: '250px', padding: '15px', borderRadius: '8px', border: '1px solid #ddd', marginBottom: '15px', fontSize: '1rem', boxSizing: 'border-box' };
 const cardStyle = { background: '#fdfdfd', padding: '20px', borderRadius: '12px', border: '1px solid #eee', marginBottom: '20px', width: '100%', boxSizing: 'border-box' };
-const linkBtn = { background: 'none', border: 'none', color: '#3498db', cursor: 'pointer', marginTop: '15px', width: '100%', textAlign: 'center', fontSize: '0.95rem' };
+const linkBtn = { background: 'none', border: 'none', color: '#3498db', cursor: 'pointer', marginTop: '8px', width: '100%', textAlign: 'center', fontSize: '0.95rem' };
 const historyItem = { borderBottom: '1px solid #eee', padding: '15px 0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' };
 const smallBtn = { padding: '8px 15px', background: '#3498db', color: 'white', border: 'none', borderRadius: '5px', cursor: 'pointer' };
-const questionBox = { padding: '10px', background: '#f1f2f6', borderRadius: '5px', marginBottom: '10px', textAlign: 'left' };
 const errorStyle = { color: '#e74c3c', background: '#fdecea', padding: '10px', borderRadius: '6px', marginBottom: '12px', textAlign: 'center' };
