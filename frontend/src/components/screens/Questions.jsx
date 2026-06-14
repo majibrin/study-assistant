@@ -1,14 +1,8 @@
-import React, { useState } from 'react';
+import React from 'react';
 
 const btnStyle = { width: '100%', padding: '16px', background: '#27ae60', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '1rem' };
 
-const Questions = ({ questions, onBack }) => {
-  const [selected, setSelected] = useState({});
-
-  const handleSelect = (qi, idx) => {
-    setSelected(prev => ({ ...prev, [qi]: idx }));
-  };
-
+const Questions = ({ questions, selected, onSelect, onBack }) => {
   return (
     <div style={{ width: '100%' }}>
       <div style={{ background: '#fdfdfd', padding: '20px', borderRadius: '12px', border: '1px solid #eee', marginBottom: '20px', width: '100%', boxSizing: 'border-box' }}>
@@ -32,7 +26,7 @@ const Questions = ({ questions, onBack }) => {
                     }
                     return (
                       <li key={j}
-                        onClick={() => picked === undefined && handleSelect(i, j)}
+                        onClick={() => picked === undefined && onSelect(i, j)}
                         style={{
                           padding: '8px 12px', marginBottom: '6px', borderRadius: '6px',
                           background: bg, fontWeight: fw, color: color,

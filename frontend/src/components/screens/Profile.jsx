@@ -3,6 +3,7 @@ import React from 'react';
 const inputStyle = { width: '100%', padding: '14px', borderRadius: '8px', border: '1px solid #ddd', marginBottom: '12px', fontSize: '1rem', boxSizing: 'border-box', background: '#fff' };
 const btnStyle = { width: '100%', padding: '16px', background: '#27ae60', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '1rem', display: 'block' };
 const linkBtn = { background: 'none', border: 'none', color: '#3498db', cursor: 'pointer', marginTop: '8px', width: '100%', textAlign: 'center', fontSize: '0.95rem' };
+const labelStyle = { textAlign: 'left', fontSize: '0.85rem', color: '#7f8c8d', marginBottom: '4px', marginTop: '4px', display: 'block' };
 
 const Profile = ({ profile, onChange, onSave, onSkip, message }) => (
   <>
@@ -21,17 +22,16 @@ const Profile = ({ profile, onChange, onSave, onSkip, message }) => (
       onChange={e => onChange('university', e.target.value)} />
     <input style={inputStyle} placeholder="Department (e.g. Computer Science)" value={profile.department}
       onChange={e => onChange('department', e.target.value)} />
-    <input style={inputStyle} placeholder="Course (e.g. Data Structures)" value={profile.course}
-      onChange={e => onChange('course', e.target.value)} />
     <input style={inputStyle} placeholder="City (e.g. Gombe, Lagos)" value={profile.city}
       onChange={e => onChange('city', e.target.value)} />
 
+    <span style={labelStyle}>Explanation style — always in English, with cultural references from your chosen language</span>
     <select style={inputStyle} value={profile.language} onChange={e => onChange('language', e.target.value)}>
-      <option value="english">English</option>
-      <option value="pidgin">Pidgin</option>
-      <option value="hausa">Hausa</option>
-      <option value="yoruba">Yoruba</option>
-      <option value="igbo">Igbo</option>
+      <option value="english">English (neutral)</option>
+      <option value="pidgin">English + Pidgin flavour</option>
+      <option value="hausa">English + Hausa references</option>
+      <option value="yoruba">English + Yoruba references</option>
+      <option value="igbo">English + Igbo references</option>
     </select>
 
     <select style={inputStyle} value={profile.level} onChange={e => onChange('level', e.target.value)}>

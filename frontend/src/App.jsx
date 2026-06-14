@@ -1,6 +1,4 @@
 import React, { useState, useEffect, useMemo } from 'react';
-import axios from 'axios';
-import { API } from './constants';
 import { makeAuthAxios, authAPI, profileAPI, studyAPI } from './api';
 import Layout from './components/Layout';
 import Loader from './components/Loader';
@@ -18,7 +16,7 @@ import History from './components/screens/History';
 const AUTH_SCREENS = ['landing', 'login', 'register'];
 
 const EMPTY_PROFILE = {
-  university: '', department: '', course: '', city: '',
+  university: '', department: '', city: '',
   language: 'english', level: '', study_goal: '', exam_focus: ''
 };
 
@@ -26,6 +24,7 @@ export default function App() {
   const [screen, setScreen] = useState('landing');
   const [note, setNote] = useState('');
   const [result, setResult] = useState(null);
+  const [selected, setSelected] = useState({});
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState([]);
   const [token, setToken] = useState(localStorage.getItem('access') || null);
@@ -48,7 +47,6 @@ export default function App() {
       setProfile({
         university: res.data.university || '',
         department: res.data.department || '',
-        course: res.data.course || '',
         city: res.data.city || '',
         language: res.data.language || 'english',
         level: res.data.level || '',
@@ -99,6 +97,7 @@ export default function App() {
     setUsername(null);
     setNote('');
     setResult(null);
+    setSelected({});
     setHistory([]);
     setProfile(EMPTY_PROFILE);
     setScreen('landing');
@@ -121,6 +120,7 @@ export default function App() {
     try {
       const res = await studyAPI.explain(authAxios, note);
       setResult(res.data);
+      setSelected({});
       setNote('');
       setScreen('explanation');
     } catch (e) { alert('AI error, try again!'); }
@@ -141,6 +141,10 @@ export default function App() {
     if (!window.confirm('Clear all saved studies?')) return;
     await studyAPI.clearHistory(authAxios);
     setHistory([]);
+  };
+
+  const handleSelect = (qi, idx) => {
+    setSelected(prev => ({ ...prev, [qi]: idx }));
   };
 
   if (loading) return <Loader />;
@@ -164,8 +168,8 @@ export default function App() {
       {screen === 'home' && <Home onStudy={() => setScreen('input')} onLibrary={fetchHistory} />}
       {screen === 'input' && <Input note={note} onChange={setNote} onSubmit={handleExplain} onBack={() => setScreen('home')} loading={loading} />}
       {screen === 'explanation' && result && <Explanation result={result} onQuestions={() => setScreen('questions')} onHome={() => setScreen('home')} />}
-      {screen === 'questions' && result && <Questions questions={result.questions} onBack={() => setScreen('explanation')} />}
-      {screen === 'history' && <History history={history} onOpen={(s) => { setResult(s); setScreen('explanation'); }} onClear={clearHistory} onHome={() => setScreen('home')} />}
+      {screen === 'questions' && result && <Questions questions={result.questions} selected={selected} onSelect={handleSelect} onBack={() => setScreen('explanation')} />}
+      {screen === 'history' && <History history={history} onOpen={(s) => { setResult(s); setSelected({}); setScreen('explanation'); }} onClear={clearHistory} onHome={() => setScreen('home')} />}
     </Layout>
   );
 }
