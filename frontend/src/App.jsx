@@ -3,6 +3,7 @@ import { makeAuthAxios, authAPI, profileAPI, studyAPI } from './api';
 import Layout from './components/Layout';
 import Loader from './components/Loader';
 import Navbar from './components/Navbar';
+import BottomNav from './components/BottomNav';
 import Landing from './components/screens/Landing';
 import Login from './components/screens/Login';
 import Register from './components/screens/Register';
@@ -22,8 +23,12 @@ const EMPTY_PROFILE = {
   streak: 0, total_notes: 0, topic_stats: {}
 };
 
+const EMPTY_FORM = { username: '', email: '', password: '' };
+
 export default function App() {
-  const [screen, setScreen] = useState('landing');
+  const initialToken = localStorage.getItem('access') || null;
+  const [screen, setScreen] = useState(initialToken ? 'home' : 'landing');
+  const [isNewUser, setIsNewUser] = useState(false);
   const [note, setNote] = useState('');
   const [result, setResult] = useState(null);
   const [selected, setSelected] = useState({});
@@ -31,19 +36,21 @@ export default function App() {
   const [score, setScore] = useState(null);
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState([]);
-  const [token, setToken] = useState(localStorage.getItem('access') || null);
+  const [token, setToken] = useState(initialToken);
   const [username, setUsername] = useState(localStorage.getItem('username') || null);
-  const [form, setForm] = useState({ username: '', email: '', password: '' });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [authError, setAuthError] = useState('');
   const [profile, setProfile] = useState(EMPTY_PROFILE);
   const [profileMsg, setProfileMsg] = useState('');
 
   const authAxios = useMemo(() => makeAuthAxios(token), [token]);
 
+  // Auto-load profile/dashboard data on app start if already logged in
   useEffect(() => {
-    if (token) setScreen('home');
-    else setScreen('landing');
-  }, [token]);
+    if (initialToken) {
+      fetchProfile(makeAuthAxios(initialToken));
+    }
+  }, []);
 
   const fetchProfile = async (ax) => {
     try {
@@ -63,6 +70,9 @@ export default function App() {
     } catch (e) {}
   };
 
+  const goToLogin = () => { setForm(EMPTY_FORM); setAuthError(''); setScreen('login'); };
+  const goToRegister = () => { setForm(EMPTY_FORM); setAuthError(''); setScreen('register'); };
+
   const handleRegister = async () => {
     setAuthError('');
     try {
@@ -72,6 +82,8 @@ export default function App() {
       localStorage.setItem('username', res.data.username);
       setToken(res.data.access);
       setUsername(res.data.username);
+      setIsNewUser(true);
+      setForm(EMPTY_FORM);
       setScreen('profile');
     } catch (e) {
       setAuthError(e.response?.data?.error || 'Registration failed.');
@@ -88,8 +100,10 @@ export default function App() {
       const newToken = res.data.access;
       setToken(newToken);
       setUsername(res.data.username);
+      setIsNewUser(false);
       const ax = makeAuthAxios(newToken);
       await fetchProfile(ax);
+      setForm(EMPTY_FORM);
       setScreen('home');
     } catch (e) {
       setAuthError(e.response?.data?.error || 'Login failed.');
@@ -110,6 +124,7 @@ export default function App() {
     setScore(null);
     setHistory([]);
     setProfile(EMPTY_PROFILE);
+    setForm(EMPTY_FORM);
     setScreen('landing');
   };
 
@@ -118,7 +133,7 @@ export default function App() {
     try {
       await profileAPI.update(authAxios, profile);
       setProfileMsg('Profile saved!');
-      setTimeout(() => { setProfileMsg(''); setScreen('home'); }, 1000);
+      setTimeout(() => { setProfileMsg(''); setIsNewUser(false); setScreen('home'); }, 1000);
     } catch (e) {
       setProfileMsg('Failed to save profile.');
     }
@@ -185,24 +200,22 @@ export default function App() {
     .filter(([, count]) => count >= 5)
     .map(([t]) => t);
 
+  const showBottomNav = !AUTH_SCREENS.includes(screen) && (screen !== 'profile' || !isNewUser);
+
   if (loading) return <Loader />;
 
   return (
-    <Layout centered={AUTH_SCREENS.includes(screen)}>
+    <Layout centered={AUTH_SCREENS.includes(screen)} withBottomNav={showBottomNav}>
       <style>{`body, html, #root { margin: 0; padding: 0; width: 100%; } p, li { text-align: left; }`}</style>
 
       {!AUTH_SCREENS.includes(screen) && (
-        <Navbar
-          username={username}
-          onProfile={() => { fetchProfile(); setScreen('profile'); }}
-          onLogout={handleLogout}
-        />
+        <Navbar username={username} onProfile={() => { fetchProfile(); setIsNewUser(false); setScreen('profile'); }} />
       )}
 
-      {screen === 'landing' && <Landing onLogin={() => setScreen('login')} onRegister={() => setScreen('register')} />}
-      {screen === 'login' && <Login form={form} onChange={(k, v) => setForm(f => ({ ...f, [k]: v }))} onSubmit={handleLogin} onRegisterLink={() => setScreen('register')} error={authError} />}
-      {screen === 'register' && <Register form={form} onChange={(k, v) => setForm(f => ({ ...f, [k]: v }))} onSubmit={handleRegister} onLoginLink={() => setScreen('login')} error={authError} />}
-      {screen === 'profile' && <Profile profile={profile} onChange={(k, v) => setProfile(p => ({ ...p, [k]: v }))} onSave={handleSaveProfile} onSkip={() => setScreen('home')} message={profileMsg} />}
+      {screen === 'landing' && <Landing onLogin={goToLogin} onRegister={goToRegister} />}
+      {screen === 'login' && <Login form={form} onChange={(k, v) => setForm(f => ({ ...f, [k]: v }))} onSubmit={handleLogin} onRegisterLink={goToRegister} error={authError} />}
+      {screen === 'register' && <Register form={form} onChange={(k, v) => setForm(f => ({ ...f, [k]: v }))} onSubmit={handleRegister} onLoginLink={goToLogin} error={authError} />}
+      {screen === 'profile' && <Profile profile={profile} onChange={(k, v) => setProfile(p => ({ ...p, [k]: v }))} onSave={handleSaveProfile} onSkip={() => { setIsNewUser(false); setScreen('home'); }} onLogout={handleLogout} message={profileMsg} isNewUser={isNewUser} />}
       {screen === 'home' && <Home onStudy={() => setScreen('input')} onLibrary={fetchHistory} onDashboard={fetchDashboard} profile={profile} weakTopics={weakTopics} />}
       {screen === 'input' && <Input note={note} onChange={setNote} onSubmit={handleExplain} onBack={() => setScreen('home')} loading={loading} />}
       {screen === 'explanation' && result && <Explanation result={result} onQuestions={() => setScreen('questions')} onHome={() => setScreen('home')} />}
@@ -219,6 +232,16 @@ export default function App() {
       )}
       {screen === 'history' && <History history={history} onOpen={(s) => { setResult(s); setSelected({}); setSubmitted(!!s.score); setScore(s.score ?? null); setScreen('explanation'); }} onClear={clearHistory} onHome={() => setScreen('home')} />}
       {screen === 'dashboard' && <Dashboard profile={profile} notes={history} onHome={() => setScreen('home')} onStudy={() => setScreen('input')} />}
+
+      {showBottomNav && (
+        <BottomNav
+          screen={screen}
+          onHome={() => setScreen('home')}
+          onStudy={() => setScreen('input')}
+          onDashboard={fetchDashboard}
+          onProfile={() => { fetchProfile(); setIsNewUser(false); setScreen('profile'); }}
+        />
+      )}
     </Layout>
   );
 }

@@ -1,7 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
+import { Check, X, PartyPopper, BookOpen, XCircle } from 'lucide-react';
 
 const btnStyle = { width: '100%', padding: '16px', background: '#27ae60', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '1rem', marginBottom: '10px' };
-const linkBtn = { background: 'none', border: 'none', color: '#3498db', cursor: 'pointer', marginTop: '8px', width: '100%', textAlign: 'center', fontSize: '0.95rem' };
 
 const Questions = ({ questions, selected, onSelect, onBack, onSubmit, submitted, score }) => {
   return (
@@ -12,9 +12,12 @@ const Questions = ({ questions, selected, onSelect, onBack, onSubmit, submitted,
           border: `1px solid ${score >= 70 ? '#1e8449' : score >= 40 ? '#f39c12' : '#c0392b'}`,
           borderRadius: '10px', padding: '15px', marginBottom: '20px', textAlign: 'center'
         }}>
-          <h3 style={{ margin: 0, color: score >= 70 ? '#1e8449' : score >= 40 ? '#f39c12' : '#c0392b' }}>
-            {score >= 70 ? '🎉 Great job!' : score >= 40 ? '📚 Keep studying!' : '❌ Needs work!'}
-          </h3>
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: '8px' }}>
+            {score >= 70 ? <PartyPopper size={22} color="#1e8449" /> : score >= 40 ? <BookOpen size={22} color="#f39c12" /> : <XCircle size={22} color="#c0392b" />}
+            <h3 style={{ margin: 0, color: score >= 70 ? '#1e8449' : score >= 40 ? '#f39c12' : '#c0392b' }}>
+              {score >= 70 ? 'Great job!' : score >= 40 ? 'Keep studying!' : 'Needs work!'}
+            </h3>
+          </div>
           <p style={{ margin: '8px 0 0', fontSize: '1.2rem', fontWeight: 'bold' }}>Score: {score}%</p>
         </div>
       )}
@@ -44,12 +47,15 @@ const Questions = ({ questions, selected, onSelect, onBack, onSubmit, submitted,
                       <li key={j}
                         onClick={() => !submitted && onSelect(i, j)}
                         style={{
+                          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
                           padding: '8px 12px', marginBottom: '6px', borderRadius: '6px',
                           background: bg, fontWeight: fw, color: color,
                           cursor: submitted ? 'default' : 'pointer',
                           border: isPicked && !submitted ? '2px solid #2471a3' : isPicked && submitted ? '2px solid #c0392b' : isCorrect && submitted ? '2px solid #1e8449' : '1px solid #ddd'
                         }}>
-                        {['A','B','C','D'][j]}. {opt} {submitted && isCorrect ? '✓' : ''}{submitted && isPicked && !isCorrect ? '✗' : ''}
+                        <span>{['A','B','C','D'][j]}. {opt}</span>
+                        {submitted && isCorrect && <Check size={16} color="#1e8449" />}
+                        {submitted && isPicked && !isCorrect && <X size={16} color="#c0392b" />}
                       </li>
                     );
                   })}
@@ -58,7 +64,7 @@ const Questions = ({ questions, selected, onSelect, onBack, onSubmit, submitted,
               {submitted && (
                 <p style={{ marginTop: '8px', fontSize: '0.85rem', fontWeight: 'bold',
                   color: picked === correctIdx ? '#1e8449' : '#c0392b' }}>
-                  {picked === correctIdx ? '✅ Correct!' : `❌ Wrong. Correct answer: ${q.answer}`}
+                  {picked === correctIdx ? 'Correct!' : `Wrong. Correct answer: ${q.answer}`}
                 </p>
               )}
             </div>
