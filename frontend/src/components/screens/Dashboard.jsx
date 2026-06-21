@@ -1,13 +1,15 @@
 import React from 'react';
 import { Flame, BookOpen, Target, AlertTriangle, CheckCircle2, BarChart3, Trophy } from 'lucide-react';
-
-const cardStyle = { background: '#fdfdfd', padding: '16px', borderRadius: '12px', border: '1px solid #eee', marginBottom: '16px', width: '100%', boxSizing: 'border-box', textAlign: 'left' };
-const btnStyle = { width: '100%', padding: '16px', background: '#27ae60', color: 'white', border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '1rem', display: 'block' };
-const linkBtn = { background: 'none', border: 'none', color: '#3498db', cursor: 'pointer', marginTop: '8px', width: '100%', textAlign: 'center', fontSize: '0.95rem' };
-const tagBase = { display: 'inline-block', padding: '4px 10px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 'bold', marginRight: '6px', marginBottom: '6px' };
-const sectionTitle = { display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 'bold', marginBottom: '10px' };
+import { useTheme } from '../../ThemeContext';
 
 const Dashboard = ({ profile, notes, onHome, onStudy }) => {
+  const { colors } = useTheme();
+  const cardStyle = { background: colors.surface, padding: '16px', borderRadius: '12px', border: `1px solid ${colors.border}`, marginBottom: '16px', width: '100%', boxSizing: 'border-box', textAlign: 'left', color: colors.text };
+  const btnStyle = { width: '100%', padding: '16px', background: colors.primary, color: colors.primaryText, border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '1rem', display: 'block' };
+  const linkBtn = { background: 'none', border: 'none', color: colors.secondary, cursor: 'pointer', marginTop: '8px', width: '100%', textAlign: 'center', fontSize: '0.95rem' };
+  const tagBase = { display: 'inline-block', padding: '4px 10px', borderRadius: '20px', fontSize: '0.8rem', fontWeight: 'bold', marginRight: '6px', marginBottom: '6px' };
+  const sectionTitle = { display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 'bold', marginBottom: '10px' };
+
   const topicStats = profile.topic_stats || {};
   const weakTopics = Object.entries(topicStats).filter(([, count]) => count >= 5).map(([t]) => t);
   const strongTopics = Object.entries(topicStats).filter(([, count]) => count >= 3 && count < 5).map(([t]) => t);
@@ -19,32 +21,32 @@ const Dashboard = ({ profile, notes, onHome, onStudy }) => {
 
   return (
     <>
-      <h3 style={{ marginBottom: '20px', textAlign: 'center' }}>Your Progress</h3>
+      <h3 style={{ marginBottom: '20px', textAlign: 'center', color: colors.text }}>Your Progress</h3>
 
       <div style={{ display: 'flex', gap: '10px', marginBottom: '16px' }}>
         <div style={{ ...cardStyle, flex: 1, textAlign: 'center', marginBottom: 0 }}>
-          <Flame size={28} color="#e67e22" />
-          <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#e67e22' }}>{profile.streak || 0}</div>
-          <div style={{ fontSize: '0.8rem', color: '#7f8c8d' }}>Day Streak</div>
+          <Flame size={28} color={colors.warningText} />
+          <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: colors.warningText }}>{profile.streak || 0}</div>
+          <div style={{ fontSize: '0.8rem', color: colors.textMuted }}>Day Streak</div>
         </div>
         <div style={{ ...cardStyle, flex: 1, textAlign: 'center', marginBottom: 0 }}>
-          <BookOpen size={28} color="#27ae60" />
-          <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#27ae60' }}>{profile.total_notes || 0}</div>
-          <div style={{ fontSize: '0.8rem', color: '#7f8c8d' }}>Notes Studied</div>
+          <BookOpen size={28} color={colors.successText} />
+          <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: colors.successText }}>{profile.total_notes || 0}</div>
+          <div style={{ fontSize: '0.8rem', color: colors.textMuted }}>Notes Studied</div>
         </div>
         <div style={{ ...cardStyle, flex: 1, textAlign: 'center', marginBottom: 0 }}>
-          <Target size={28} color="#3498db" />
-          <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: '#3498db' }}>{avgScore !== null ? `${avgScore}%` : '—'}</div>
-          <div style={{ fontSize: '0.8rem', color: '#7f8c8d' }}>Avg Score</div>
+          <Target size={28} color={colors.secondary} />
+          <div style={{ fontSize: '1.5rem', fontWeight: 'bold', color: colors.secondary }}>{avgScore !== null ? `${avgScore}%` : '—'}</div>
+          <div style={{ fontSize: '0.8rem', color: colors.textMuted }}>Avg Score</div>
         </div>
       </div>
 
       {weakTopics.length > 0 && (
         <div style={cardStyle}>
-          <p style={{ ...sectionTitle, color: '#c0392b' }}><AlertTriangle size={18} /> Needs Revision</p>
+          <p style={{ ...sectionTitle, color: colors.danger }}><AlertTriangle size={18} /> Needs Revision</p>
           <div>
             {weakTopics.map(t => (
-              <span key={t} style={{ ...tagBase, background: '#fdecea', color: '#c0392b' }}>{t}</span>
+              <span key={t} style={{ ...tagBase, background: colors.dangerBg, color: colors.danger }}>{t}</span>
             ))}
           </div>
         </div>
@@ -52,10 +54,10 @@ const Dashboard = ({ profile, notes, onHome, onStudy }) => {
 
       {strongTopics.length > 0 && (
         <div style={cardStyle}>
-          <p style={{ ...sectionTitle, color: '#1e8449' }}><CheckCircle2 size={18} /> Getting Strong</p>
+          <p style={{ ...sectionTitle, color: colors.successText }}><CheckCircle2 size={18} /> Getting Strong</p>
           <div>
             {strongTopics.map(t => (
-              <span key={t} style={{ ...tagBase, background: '#d5f5e3', color: '#1e8449' }}>{t}</span>
+              <span key={t} style={{ ...tagBase, background: colors.successBg, color: colors.successText }}>{t}</span>
             ))}
           </div>
         </div>
@@ -68,11 +70,11 @@ const Dashboard = ({ profile, notes, onHome, onStudy }) => {
             <div key={topic} style={{ marginBottom: '8px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '3px' }}>
                 <span style={{ fontSize: '0.9rem' }}>{topic}</span>
-                <span style={{ fontSize: '0.8rem', color: '#7f8c8d' }}>{count}x</span>
+                <span style={{ fontSize: '0.8rem', color: colors.textMuted }}>{count}x</span>
               </div>
-              <div style={{ background: '#eee', borderRadius: '4px', height: '6px' }}>
+              <div style={{ background: colors.trackBg, borderRadius: '4px', height: '6px' }}>
                 <div style={{
-                  background: '#27ae60', borderRadius: '4px', height: '6px',
+                  background: colors.primary, borderRadius: '4px', height: '6px',
                   width: `${Math.min((count / Math.max(...Object.values(topicStats))) * 100, 100)}%`
                 }} />
               </div>
@@ -83,13 +85,13 @@ const Dashboard = ({ profile, notes, onHome, onStudy }) => {
 
       {scoredNotes.length > 0 && (
         <div style={cardStyle}>
-          <p style={sectionTitle}><Trophy size={18} color="#f39c12" /> Recent Quiz Scores</p>
+          <p style={sectionTitle}><Trophy size={18} color={colors.warningText} /> Recent Quiz Scores</p>
           {scoredNotes.slice(0, 5).map(n => (
-            <div key={n.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: '1px solid #eee' }}>
+            <div key={n.id} style={{ display: 'flex', justifyContent: 'space-between', padding: '8px 0', borderBottom: `1px solid ${colors.border}` }}>
               <span style={{ fontSize: '0.9rem', flex: 1 }}>{n.topic}</span>
               <span style={{
                 fontWeight: 'bold', fontSize: '0.9rem',
-                color: n.score >= 70 ? '#1e8449' : n.score >= 40 ? '#f39c12' : '#c0392b'
+                color: n.score >= 70 ? colors.successText : n.score >= 40 ? colors.warningText : colors.danger
               }}>{n.score}%</span>
             </div>
           ))}
@@ -97,7 +99,7 @@ const Dashboard = ({ profile, notes, onHome, onStudy }) => {
       )}
 
       {allTopics.length === 0 && (
-        <div style={{ ...cardStyle, textAlign: 'center', color: '#7f8c8d' }}>
+        <div style={{ ...cardStyle, textAlign: 'center', color: colors.textMuted }}>
           <p>No study data yet. Start studying to see your progress!</p>
         </div>
       )}
