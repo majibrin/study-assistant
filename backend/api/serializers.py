@@ -15,6 +15,7 @@ class UserProfileSerializer(serializers.ModelSerializer):
         fields = [
             'username',
             'email',
+            'avatar_url',
             'university',
             'department',
             'city',

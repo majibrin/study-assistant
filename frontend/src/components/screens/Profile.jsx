@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Monitor, Sun, Moon, ChevronDown, LogOut, ShieldCheck } from 'lucide-react';
+import { Monitor, Sun, Moon, ChevronDown, LogOut, ShieldCheck, Settings as SettingsIcon } from 'lucide-react';
 import { useTheme } from '../../ThemeContext';
+import Avatar from '../Avatar';
 
-const Profile = ({ profile, onChange, onSave, onSkip, onLogout, message, isNewUser, isStaff, onAdmin }) => {
+const Profile = ({ profile, onChange, onSave, onSkip, onLogout, message, isNewUser, isStaff, onAdmin, onSettings, onAvatarUpload }) => {
   const { colors, preference, setPreference } = useTheme();
   const [saving, setSaving] = useState(false);
 
@@ -14,18 +15,14 @@ const Profile = ({ profile, onChange, onSave, onSkip, onLogout, message, isNewUs
   const linkBtn = { background: 'none', border: 'none', color: colors.secondary, cursor: 'pointer', marginTop: '8px', width: '100%', textAlign: 'center', fontSize: '0.95rem' };
   const labelStyle = { textAlign: 'left', fontSize: '0.85rem', color: colors.textMuted, marginBottom: '4px', marginTop: '4px', display: 'block' };
   const sectionTitle = { textAlign: 'left', fontWeight: 'bold', color: colors.text, marginBottom: '10px', marginTop: '4px' };
-  const logoutBtnStyle = {
-    width: '100%', padding: '12px', background: 'transparent', color: colors.danger,
-    border: `1.5px solid ${colors.danger}`, borderRadius: '8px', cursor: 'pointer',
+  const actionBtnStyle = {
+    width: '100%', padding: '12px', background: 'transparent',
+    border: `1.5px solid ${colors.border}`, borderRadius: '8px', cursor: 'pointer',
     fontWeight: 'bold', fontSize: '0.95rem', display: 'flex', alignItems: 'center',
-    justifyContent: 'center', gap: '8px', marginBottom: '12px'
+    justifyContent: 'center', gap: '8px', marginBottom: '10px', color: colors.text
   };
-  const adminBtnStyle = {
-    width: '100%', padding: '12px', background: 'transparent', color: colors.secondary,
-    border: `1.5px solid ${colors.secondary}`, borderRadius: '8px', cursor: 'pointer',
-    fontWeight: 'bold', fontSize: '0.95rem', display: 'flex', alignItems: 'center',
-    justifyContent: 'center', gap: '8px', marginBottom: '24px'
-  };
+  const logoutBtnStyle = { ...actionBtnStyle, color: colors.danger, border: `1.5px solid ${colors.danger}` };
+  const adminBtnStyle = { ...actionBtnStyle, color: colors.secondary, border: `1.5px solid ${colors.secondary}` };
 
   const handleSave = async () => {
     setSaving(true);
@@ -45,9 +42,17 @@ const Profile = ({ profile, onChange, onSave, onSkip, onLogout, message, isNewUs
   return (
     <>
       <h3 style={{ marginBottom: '5px', color: colors.text }}>{isNewUser ? 'Welcome to Thinkora!' : 'Your Profile'}</h3>
-      <p style={{ color: colors.textMuted, fontSize: '0.9rem', marginBottom: isNewUser ? '20px' : '16px', textAlign: 'center' }}>
+      <p style={{ color: colors.textMuted, fontSize: '0.9rem', marginBottom: '16px', textAlign: 'center' }}>
         {isNewUser ? 'Tell us a bit about yourself so we can personalize your study experience.' : 'This helps Thinkora personalize explanations for you.'}
       </p>
+
+      {!isNewUser && (
+        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', marginBottom: '16px' }}>
+          <Avatar avatarUrl={profile.avatar_url} username={profile.username} size={88} editable onUploaded={onAvatarUpload} />
+          <p style={{ fontWeight: 'bold', color: colors.text, marginTop: '10px', marginBottom: '2px' }}>{profile.username}</p>
+          <p style={{ color: colors.textMuted, fontSize: '0.85rem', margin: 0 }}>{profile.email}</p>
+        </div>
+      )}
 
       {!isNewUser && (
         <button onClick={onLogout} disabled={saving} style={logoutBtnStyle}>
@@ -55,8 +60,14 @@ const Profile = ({ profile, onChange, onSave, onSkip, onLogout, message, isNewUs
         </button>
       )}
 
+      {!isNewUser && (
+        <button onClick={onSettings} disabled={saving} style={actionBtnStyle}>
+          <SettingsIcon size={18} /> Settings
+        </button>
+      )}
+
       {!isNewUser && isStaff && (
-        <button onClick={onAdmin} disabled={saving} style={adminBtnStyle}>
+        <button onClick={onAdmin} disabled={saving} style={{ ...adminBtnStyle, marginBottom: '24px' }}>
           <ShieldCheck size={18} /> Admin Analytics
         </button>
       )}

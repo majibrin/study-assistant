@@ -1,15 +1,10 @@
 import React from 'react';
 import { LOGO_URL } from '../constants';
 import { useTheme } from '../ThemeContext';
+import Avatar from './Avatar';
 
-const Navbar = ({ username, onProfile }) => {
-  const { colors, mode } = useTheme();
-  const avatarStyle = {
-    width: '42px', height: '42px', borderRadius: '50%',
-    background: colors.primary, color: colors.primaryText, display: 'flex',
-    alignItems: 'center', justifyContent: 'center',
-    fontWeight: 'bold', fontSize: '1.1rem', cursor: 'pointer', flexShrink: 0
-  };
+const Navbar = ({ username, avatarUrl, onProfile }) => {
+  const { mode } = useTheme();
   const logoWrap = mode === 'dark'
     ? { background: '#ffffff', borderRadius: '8px', padding: '6px 10px', display: 'inline-flex' }
     : { display: 'inline-flex' };
@@ -19,8 +14,8 @@ const Navbar = ({ username, onProfile }) => {
       <div style={logoWrap}>
         <img src={LOGO_URL} style={{ width: '90px', display: 'block' }} alt="Thinkora" />
       </div>
-      <div onClick={onProfile} style={avatarStyle}>
-        {username ? username.charAt(0).toUpperCase() : '?'}
+      <div onClick={onProfile} style={{ cursor: 'pointer' }}>
+        <Avatar avatarUrl={avatarUrl} username={username} size={42} editable={false} />
       </div>
     </div>
   );

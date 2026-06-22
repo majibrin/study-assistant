@@ -72,6 +72,28 @@ def logout_view(request):
         return Response({'error': 'Invalid token.'}, status=400)
 
 
+@api_view(['POST'])
+@permission_classes([IsAuthenticated])
+def change_password(request):
+    current_password = request.data.get('current_password')
+    new_password = request.data.get('new_password')
+
+    if not current_password or not new_password:
+        return Response({'error': 'Both current and new password required.'}, status=400)
+
+    if len(new_password) < 6:
+        return Response({'error': 'New password must be at least 6 characters.'}, status=400)
+
+    user = request.user
+    if not user.check_password(current_password):
+        return Response({'error': 'Current password is incorrect.'}, status=400)
+
+    user.set_password(new_password)
+    user.save()
+
+    return Response({'message': 'Password changed successfully.'})
+
+
 # --- PROFILE VIEWS ---
 
 @api_view(['GET'])

@@ -33,6 +33,7 @@ class UserProfile(models.Model):
     ]
 
     user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='profile')
+    avatar_url = models.URLField(max_length=500, blank=True, default='')
     university = models.CharField(max_length=200, blank=True, default='')
     department = models.CharField(max_length=200, blank=True, default='')
     city = models.CharField(max_length=200, blank=True, default='')

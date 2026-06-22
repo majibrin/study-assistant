@@ -9,6 +9,7 @@ import Login from './components/screens/Login';
 import Register from './components/screens/Register';
 import Home from './components/screens/Home';
 import Profile from './components/screens/Profile';
+import Settings from './components/screens/Settings';
 import Input from './components/screens/Input';
 import Explanation from './components/screens/Explanation';
 import Questions from './components/screens/Questions';
@@ -19,6 +20,7 @@ import AdminDashboard from './components/screens/AdminDashboard';
 const AUTH_SCREENS = ['landing', 'login', 'register'];
 
 const EMPTY_PROFILE = {
+  username: '', email: '', avatar_url: '',
   university: '', department: '', city: '',
   language: 'english', level: '', study_goal: '', exam_focus: '',
   streak: 0, total_notes: 0, topic_stats: {}
@@ -58,6 +60,9 @@ export default function App() {
     try {
       const res = await profileAPI.get(ax || authAxios);
       setProfile({
+        username: res.data.username || '',
+        email: res.data.email || '',
+        avatar_url: res.data.avatar_url || '',
         university: res.data.university || '',
         department: res.data.department || '',
         city: res.data.city || '',
@@ -146,6 +151,19 @@ export default function App() {
     }
   };
 
+  const handleAvatarUpload = async (url) => {
+    setProfile(p => ({ ...p, avatar_url: url }));
+    try {
+      await profileAPI.update(authAxios, { avatar_url: url });
+    } catch (e) {
+      alert('Failed to save avatar.');
+    }
+  };
+
+  const handleChangePassword = async (currentPw, newPw) => {
+    await authAPI.changePassword(authAxios, { current_password: currentPw, new_password: newPw });
+  };
+
   const handleExplain = async () => {
     if (!note) return alert('Paste your notes first!');
     setLoading(true);
@@ -217,7 +235,7 @@ export default function App() {
     .filter(([, count]) => count >= 5)
     .map(([t]) => t);
 
-  const showBottomNav = !AUTH_SCREENS.includes(screen) && (screen !== 'profile' || !isNewUser) && screen !== 'admin';
+  const showBottomNav = !AUTH_SCREENS.includes(screen) && (screen !== 'profile' || !isNewUser) && !['admin', 'settings'].includes(screen);
 
   if (loading) return <Loader />;
 
@@ -226,13 +244,28 @@ export default function App() {
       <style>{`body, html, #root { margin: 0; padding: 0; width: 100%; } p, li { text-align: left; }`}</style>
 
       {!AUTH_SCREENS.includes(screen) && (
-        <Navbar username={username} onProfile={() => { fetchProfile(); setIsNewUser(false); setScreen('profile'); }} />
+        <Navbar username={username} avatarUrl={profile.avatar_url} onProfile={() => { fetchProfile(); setIsNewUser(false); setScreen('profile'); }} />
       )}
 
       {screen === 'landing' && <Landing onLogin={goToLogin} onRegister={goToRegister} />}
       {screen === 'login' && <Login form={form} onChange={(k, v) => setForm(f => ({ ...f, [k]: v }))} onSubmit={handleLogin} onRegisterLink={goToRegister} error={authError} />}
       {screen === 'register' && <Register form={form} onChange={(k, v) => setForm(f => ({ ...f, [k]: v }))} onSubmit={handleRegister} onLoginLink={goToLogin} error={authError} />}
-      {screen === 'profile' && <Profile profile={profile} onChange={(k, v) => setProfile(p => ({ ...p, [k]: v }))} onSave={handleSaveProfile} onSkip={() => { setIsNewUser(false); setScreen('home'); }} onLogout={handleLogout} message={profileMsg} isNewUser={isNewUser} isStaff={isStaff} onAdmin={fetchAdminDashboard} />}
+      {screen === 'profile' && (
+        <Profile
+          profile={profile}
+          onChange={(k, v) => setProfile(p => ({ ...p, [k]: v }))}
+          onSave={handleSaveProfile}
+          onSkip={() => { setIsNewUser(false); setScreen('home'); }}
+          onLogout={handleLogout}
+          message={profileMsg}
+          isNewUser={isNewUser}
+          isStaff={isStaff}
+          onAdmin={fetchAdminDashboard}
+          onSettings={() => setScreen('settings')}
+          onAvatarUpload={handleAvatarUpload}
+        />
+      )}
+      {screen === 'settings' && <Settings onChangePassword={handleChangePassword} onBack={() => setScreen('profile')} />}
       {screen === 'home' && <Home onStudy={() => setScreen('input')} onLibrary={fetchHistory} onDashboard={fetchDashboard} profile={profile} weakTopics={weakTopics} />}
       {screen === 'input' && <Input note={note} onChange={setNote} onSubmit={handleExplain} onBack={() => setScreen('home')} loading={loading} />}
       {screen === 'explanation' && result && <Explanation result={result} onQuestions={() => setScreen('questions')} onHome={() => setScreen('home')} />}

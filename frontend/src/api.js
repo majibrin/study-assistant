@@ -12,6 +12,7 @@ export const authAPI = {
   register: (data) => publicAxios.post('/register/', data),
   login: (data) => publicAxios.post('/login/', data),
   logout: (authAxios, refresh) => authAxios.post('/logout/', { refresh }),
+  changePassword: (authAxios, data) => authAxios.post('/change-password/', data),
 };
 
 export const profileAPI = {
