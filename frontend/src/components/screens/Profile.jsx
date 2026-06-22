@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
-import { Monitor, Sun, Moon, ChevronDown, LogOut } from 'lucide-react';
+import { Monitor, Sun, Moon, ChevronDown, LogOut, ShieldCheck } from 'lucide-react';
 import { useTheme } from '../../ThemeContext';
 
-const Profile = ({ profile, onChange, onSave, onSkip, onLogout, message, isNewUser }) => {
+const Profile = ({ profile, onChange, onSave, onSkip, onLogout, message, isNewUser, isStaff, onAdmin }) => {
   const { colors, preference, setPreference } = useTheme();
   const [saving, setSaving] = useState(false);
 
@@ -17,6 +17,12 @@ const Profile = ({ profile, onChange, onSave, onSkip, onLogout, message, isNewUs
   const logoutBtnStyle = {
     width: '100%', padding: '12px', background: 'transparent', color: colors.danger,
     border: `1.5px solid ${colors.danger}`, borderRadius: '8px', cursor: 'pointer',
+    fontWeight: 'bold', fontSize: '0.95rem', display: 'flex', alignItems: 'center',
+    justifyContent: 'center', gap: '8px', marginBottom: '12px'
+  };
+  const adminBtnStyle = {
+    width: '100%', padding: '12px', background: 'transparent', color: colors.secondary,
+    border: `1.5px solid ${colors.secondary}`, borderRadius: '8px', cursor: 'pointer',
     fontWeight: 'bold', fontSize: '0.95rem', display: 'flex', alignItems: 'center',
     justifyContent: 'center', gap: '8px', marginBottom: '24px'
   };
@@ -46,6 +52,12 @@ const Profile = ({ profile, onChange, onSave, onSkip, onLogout, message, isNewUs
       {!isNewUser && (
         <button onClick={onLogout} disabled={saving} style={logoutBtnStyle}>
           <LogOut size={18} /> Logout
+        </button>
+      )}
+
+      {!isNewUser && isStaff && (
+        <button onClick={onAdmin} disabled={saving} style={adminBtnStyle}>
+          <ShieldCheck size={18} /> Admin Analytics
         </button>
       )}
 

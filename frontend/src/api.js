@@ -25,3 +25,7 @@ export const studyAPI = {
   getHistory: (authAxios) => authAxios.get('/saved/'),
   clearHistory: (authAxios) => authAxios.delete('/clear/'),
 };
+
+export const adminAPI = {
+  getAnalytics: (authAxios) => authAxios.get('/admin/analytics/'),
+};

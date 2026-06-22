@@ -37,6 +37,7 @@ def register(request):
         'access': str(refresh.access_token),
         'refresh': str(refresh),
         'username': user.username,
+        'is_staff': user.is_staff,
     }, status=201)
 
 
@@ -55,6 +56,7 @@ def login_view(request):
         'access': str(refresh.access_token),
         'refresh': str(refresh),
         'username': user.username,
+        'is_staff': user.is_staff,
     })
 
 
@@ -77,7 +79,9 @@ def logout_view(request):
 def user_stats(request):
     profile, _ = UserProfile.objects.get_or_create(user=request.user)
     serializer = UserProfileSerializer(profile)
-    return Response(serializer.data)
+    data = serializer.data
+    data['is_staff'] = request.user.is_staff
+    return Response(data)
 
 
 @api_view(['PATCH'])
@@ -115,18 +119,15 @@ def explain_note(request):
         topic=topic,
     )
 
-    # Update total notes
     profile.total_notes += 1
 
-    # Update topic_stats
     stats = profile.topic_stats or {}
     stats[topic] = stats.get(topic, 0) + 1
     profile.topic_stats = stats
 
-    # Update streak
     today = date.today()
     if profile.last_study_date == today:
-        pass  # already studied today
+        pass
     elif profile.last_study_date == today - timedelta(days=1):
         profile.streak += 1
     else:
@@ -142,7 +143,7 @@ def explain_note(request):
 @permission_classes([IsAuthenticated])
 def submit_quiz(request):
     note_id = request.data.get('note_id')
-    answers = request.data.get('answers')  # {question_index: selected_option_index}
+    answers = request.data.get('answers')
 
     if not note_id or answers is None:
         return Response({'error': 'note_id and answers required.'}, status=400)
@@ -176,11 +177,9 @@ def submit_quiz(request):
     note.score = score
     note.save()
 
-    # Update weak topics in profile
     profile = request.user.profile
     stats = profile.topic_stats or {}
     if score < 50:
-        # Mark topic as weak by boosting count past threshold
         stats[note.topic] = max(stats.get(note.topic, 0), 5)
     profile.topic_stats = stats
     profile.save()
