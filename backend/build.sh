@@ -1,6 +1,14 @@
 #!/usr/bin/env bash
-set -o errexit
 
-pip install -r requirements.txt
+set -euo pipefail
+
+cd "$(dirname "$0")"
+
+# Install dependencies
+python -m pip install -r requirements.txt
+
+# Collect static files
 python manage.py collectstatic --no-input
-python manage.py migrate
+
+# Apply database migrations
+python manage.py migrate --no-input

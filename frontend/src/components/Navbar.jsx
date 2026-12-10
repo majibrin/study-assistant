@@ -1,24 +1,79 @@
-import React from 'react';
 import { LOGO_URL } from '../constants';
 import { useTheme } from '../ThemeContext';
 import Avatar from './Avatar';
 
-const Navbar = ({ username, avatarUrl, onProfile }) => {
-  const { mode } = useTheme();
-  const logoWrap = mode === 'dark'
-    ? { background: '#ffffff', borderRadius: '8px', padding: '6px 10px', display: 'inline-flex' }
-    : { display: 'inline-flex' };
+export default function Navbar({
+  username,
+  avatarUrl,
+  onProfile,
+}) {
+  const { colors, mode } = useTheme();
+
+  const headerStyle = {
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    width: '100%',
+    marginBottom: '20px',
+    gap: '12px',
+    boxSizing: 'border-box',
+  };
+
+  const logoWrap = {
+    display: 'inline-flex',
+    alignItems: 'center',
+    maxWidth: '100%',
+    ...(mode === 'dark' && {
+      background: '#ffffff',
+      borderRadius: '8px',
+      padding: '6px 10px',
+    }),
+  };
+
+  const profileBtn = {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    background: 'transparent',
+    border: 'none',
+    borderRadius: '50%',
+    padding: '3px',
+    minWidth: '48px',
+    minHeight: '48px',
+    color: colors.text,
+    cursor: 'pointer',
+    flexShrink: 0,
+  };
 
   return (
-    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%', marginBottom: '20px' }}>
+    <header style={headerStyle}>
       <div style={logoWrap}>
-        <img src={LOGO_URL} style={{ width: '90px', display: 'block' }} alt="Thinkora" />
+        <img
+          src={LOGO_URL}
+          alt="Thinkora"
+          style={{
+            width: '90px',
+            maxWidth: '100%',
+            height: 'auto',
+            display: 'block',
+          }}
+        />
       </div>
-      <div onClick={onProfile} style={{ cursor: 'pointer' }}>
-        <Avatar avatarUrl={avatarUrl} username={username} size={42} editable={false} />
-      </div>
-    </div>
-  );
-};
 
-export default Navbar;
+      <button
+        type="button"
+        onClick={onProfile}
+        aria-label="Open your profile"
+        title="Open profile"
+        style={profileBtn}
+      >
+        <Avatar
+          avatarUrl={avatarUrl}
+          username={username}
+          size={42}
+          editable={false}
+        />
+      </button>
+    </header>
+  );
+}

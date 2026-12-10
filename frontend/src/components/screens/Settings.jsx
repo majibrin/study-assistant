@@ -1,84 +1,405 @@
-import React, { useState } from 'react';
-import { Eye, EyeOff, KeyRound } from 'lucide-react';
+import { useState, useEffect } from 'react';
+import { Eye, EyeOff, KeyRound, UserRound } from 'lucide-react';
 import { useTheme } from '../../ThemeContext';
+import { useAuth } from '../../AuthContext';
+import { accountAPI, getAPIError } from '../../api';
 
-const Settings = ({ onChangePassword, onBack }) => {
+export default function Settings({
+  onChangePassword,
+  onBack,
+}) {
   const { colors } = useTheme();
-  const [currentPw, setCurrentPw] = useState('');
-  const [newPw, setNewPw] = useState('');
-  const [confirmPw, setConfirmPw] = useState('');
+  const { authAxios, setUser } = useAuth();
+
+  const [personal, setPersonal] = useState({
+    first_name: '',
+    last_name: '',
+  });
+
+  const [passwords, setPasswords] = useState({
+    old_password: '',
+    new_password: '',
+    confirm_password: '',
+  });
+
   const [showPw, setShowPw] = useState(false);
-  const [message, setMessage] = useState('');
-  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
   const [submitting, setSubmitting] = useState(false);
+  const [accountLoaded, setAccountLoaded] = useState(false);
 
-  const inputStyle = { width: '100%', padding: '14px', borderRadius: '8px', border: `1px solid ${colors.border}`, marginBottom: '12px', fontSize: '1rem', boxSizing: 'border-box', background: colors.inputBg, color: colors.text };
-  const btnStyle = { width: '100%', padding: '16px', background: colors.primary, color: colors.primaryText, border: 'none', borderRadius: '8px', cursor: 'pointer', fontWeight: 'bold', fontSize: '1rem', display: 'block' };
-  const linkBtn = { background: 'none', border: 'none', color: colors.secondary, cursor: 'pointer', marginTop: '8px', width: '100%', textAlign: 'center', fontSize: '0.95rem' };
-  const pwWrap = { position: 'relative', width: '100%' };
-  const eyeBtn = { position: 'absolute', right: '14px', top: '50%', transform: 'translateY(-50%)', background: 'none', border: 'none', cursor: 'pointer', display: 'flex', color: colors.textMuted };
-  const sectionTitle = { display: 'flex', alignItems: 'center', gap: '8px', textAlign: 'left', fontWeight: 'bold', color: colors.text, marginBottom: '14px' };
+  const [accountMessage, setAccountMessage] = useState('');
+  const [accountError, setAccountError] = useState('');
+  const [passwordError, setPasswordError] = useState('');
 
-  const handleSubmit = async () => {
-    setMessage(''); setError('');
-    if (!currentPw || !newPw || !confirmPw) {
-      setError('All fields are required.'); return;
+  const busy = loading || saving || submitting;
+
+  useEffect(() => {
+    let active = true;
+
+    const loadAccount = async () => {
+      try {
+        const { data } = await accountAPI.get(authAxios);
+
+        if (!active) return;
+
+        setPersonal({
+          first_name: data.first_name || '',
+          last_name: data.last_name || '',
+        });
+
+        setAccountLoaded(true);
+      } catch (err) {
+        if (active) {
+          setAccountError(
+            getAPIError(err, 'Could not load account.')
+          );
+        }
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadAccount();
+
+    return () => {
+      active = false;
+    };
+  }, [authAxios]);
+
+  const inputStyle = {
+    width: '100%',
+    padding: '14px',
+    borderRadius: '8px',
+    border: `1px solid ${colors.border}`,
+    fontSize: '1rem',
+    boxSizing: 'border-box',
+    background: colors.inputBg,
+    color: colors.text,
+  };
+
+  const labelStyle = {
+    display: 'block',
+    marginBottom: '6px',
+    fontSize: '0.9rem',
+    color: colors.text,
+    textAlign: 'left',
+  };
+
+  const btnStyle = {
+    width: '100%',
+    padding: '16px',
+    background: colors.primary,
+    color: colors.primaryText,
+    border: 'none',
+    borderRadius: '8px',
+    fontWeight: 'bold',
+    fontSize: '1rem',
+    opacity: busy ? 0.6 : 1,
+    cursor: busy ? 'not-allowed' : 'pointer',
+  };
+
+  const sectionTitle = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: '8px',
+    textAlign: 'left',
+    color: colors.text,
+    marginTop: '24px',
+    marginBottom: '14px',
+  };
+
+  const feedbackStyle = success => ({
+    padding: '10px',
+    borderRadius: '6px',
+    marginBottom: '12px',
+    textAlign: 'center',
+    background: success
+      ? colors.successBg
+      : colors.dangerBg,
+    color: success
+      ? colors.successText
+      : colors.danger,
+  });
+
+  const savePersonal = async event => {
+    event.preventDefault();
+
+    if (busy || !accountLoaded) return;
+
+    setAccountError('');
+    setAccountMessage('');
+
+    const payload = {
+      first_name: personal.first_name.trim(),
+      last_name: personal.last_name.trim(),
+    };
+
+    if (!payload.first_name || !payload.last_name) {
+      setAccountError('Both names are required.');
+      return;
     }
-    if (newPw !== confirmPw) {
-      setError('New passwords do not match.'); return;
+
+    setSaving(true);
+
+    try {
+      const { data } = await accountAPI.update(
+        authAxios,
+        payload
+      );
+
+      setPersonal({
+        first_name: data.first_name,
+        last_name: data.last_name,
+      });
+
+      setUser(prev => ({ ...prev, ...data }));
+
+      setAccountMessage(
+        'Personal information updated successfully.'
+      );
+    } catch (err) {
+      setAccountError(
+        getAPIError(err, 'Could not update account.')
+      );
+    } finally {
+      setSaving(false);
     }
-    if (newPw.length < 6) {
-      setError('New password must be at least 6 characters.'); return;
+  };
+
+  const changePassword = async event => {
+    event.preventDefault();
+
+    if (busy) return;
+
+    setPasswordError('');
+
+    const {
+      old_password,
+      new_password,
+      confirm_password,
+    } = passwords;
+
+    if (!old_password || !new_password || !confirm_password) {
+      setPasswordError('All password fields are required.');
+      return;
+    }
+
+    if (new_password.length < 8) {
+      setPasswordError(
+        'New password must contain at least 8 characters.'
+      );
+      return;
+    }
+
+    if (new_password !== confirm_password) {
+      setPasswordError('New passwords do not match.');
+      return;
+    }
+
+    if (old_password === new_password) {
+      setPasswordError(
+        'New password must differ from your current password.'
+      );
+      return;
     }
 
     setSubmitting(true);
+
     try {
-      await onChangePassword(currentPw, newPw);
-      setMessage('Password changed successfully!');
-      setCurrentPw(''); setNewPw(''); setConfirmPw('');
-    } catch (e) {
-      setError(e.response?.data?.error || 'Failed to change password.');
+      await onChangePassword(
+        old_password,
+        new_password,
+        confirm_password
+      );
+    } catch (err) {
+      setPasswordError(
+        getAPIError(err, 'Failed to change password.')
+      );
+    } finally {
+      setSubmitting(false);
     }
-    setSubmitting(false);
   };
 
   return (
-    <>
-      <h3 style={{ marginBottom: '20px', color: colors.text }}>Settings</h3>
+    <div style={{ width: '100%' }}>
+      <h3 style={{
+        color: colors.text,
+        textAlign: 'center',
+        marginBottom: '20px',
+      }}>
+        Settings
+      </h3>
 
-      <p style={sectionTitle}><KeyRound size={18} /> Change Password</p>
+      <h4 style={sectionTitle}>
+        <UserRound size={18} />
+        Personal Information
+      </h4>
 
-      {message && (
-        <p style={{ padding: '10px', borderRadius: '6px', marginBottom: '12px', textAlign: 'center', background: colors.successBg, color: colors.successText }}>
-          {message}
+      {accountError && (
+        <p role="alert" style={feedbackStyle(false)}>
+          {accountError}
         </p>
       )}
-      {error && (
-        <p style={{ padding: '10px', borderRadius: '6px', marginBottom: '12px', textAlign: 'center', background: colors.dangerBg, color: colors.danger }}>
-          {error}
+
+      {accountMessage && (
+        <p role="status" style={feedbackStyle(true)}>
+          {accountMessage}
         </p>
       )}
 
-      <input style={inputStyle} type={showPw ? 'text' : 'password'} placeholder="Current password" value={currentPw} disabled={submitting}
-        onChange={e => setCurrentPw(e.target.value)} />
+      <form onSubmit={savePersonal} aria-busy={saving}>
+        {[
+          ['first_name', 'First name', 'given-name'],
+          ['last_name', 'Last name', 'family-name'],
+        ].map(([name, label, autocomplete]) => (
+          <div key={name} style={{ marginBottom: '14px' }}>
+            <label htmlFor={name} style={labelStyle}>
+              {label}
+            </label>
 
-      <div style={pwWrap}>
-        <input style={inputStyle} type={showPw ? 'text' : 'password'} placeholder="New password" value={newPw} disabled={submitting}
-          onChange={e => setNewPw(e.target.value)} />
-        <button type="button" onClick={() => setShowPw(s => !s)} style={eyeBtn}>
-          {showPw ? <EyeOff size={20} /> : <Eye size={20} />}
+            <input
+              id={name}
+              name={name}
+              style={inputStyle}
+              value={personal[name]}
+              autoComplete={autocomplete}
+              maxLength={150}
+              disabled={busy || !accountLoaded}
+              required
+              onChange={e => {
+                setPersonal(prev => ({
+                  ...prev,
+                  [name]: e.target.value,
+                }));
+                setAccountMessage('');
+                setAccountError('');
+              }}
+            />
+          </div>
+        ))}
+
+        <button
+          type="submit"
+          disabled={busy || !accountLoaded}
+          style={btnStyle}
+        >
+          {loading
+            ? 'Loading...'
+            : saving
+              ? 'Saving...'
+              : 'Save Personal Information'}
         </button>
-      </div>
+      </form>
 
-      <input style={inputStyle} type={showPw ? 'text' : 'password'} placeholder="Confirm new password" value={confirmPw} disabled={submitting}
-        onChange={e => setConfirmPw(e.target.value)} />
+      <h4 style={sectionTitle}>
+        <KeyRound size={18} />
+        Change Password
+      </h4>
 
-      <button onClick={handleSubmit} disabled={submitting} style={{ ...btnStyle, opacity: submitting ? 0.6 : 1, cursor: submitting ? 'not-allowed' : 'pointer' }}>
-        {submitting ? 'Updating...' : 'Update Password'}
+      {passwordError && (
+        <p role="alert" style={feedbackStyle(false)}>
+          {passwordError}
+        </p>
+      )}
+
+      <form
+        onSubmit={changePassword}
+        aria-busy={submitting}
+      >
+        {[
+          ['old_password', 'Current password'],
+          ['new_password', 'New password'],
+          ['confirm_password', 'Confirm new password'],
+        ].map(([name, label]) => (
+          <div key={name} style={{ marginBottom: '14px' }}>
+            <label htmlFor={name} style={labelStyle}>
+              {label}
+            </label>
+
+            <input
+              id={name}
+              name={name}
+              type={showPw ? 'text' : 'password'}
+              style={inputStyle}
+              value={passwords[name]}
+              autoComplete={
+                name === 'old_password'
+                  ? 'current-password'
+                  : 'new-password'
+              }
+              minLength={
+                name === 'old_password' ? undefined : 8
+              }
+              disabled={busy}
+              required
+              onChange={e => {
+                setPasswords(prev => ({
+                  ...prev,
+                  [name]: e.target.value,
+                }));
+                setPasswordError('');
+              }}
+            />
+          </div>
+        ))}
+
+        <button
+          type="button"
+          disabled={busy}
+          aria-pressed={showPw}
+          onClick={() => setShowPw(prev => !prev)}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            background: 'none',
+            border: 'none',
+            color: colors.textMuted,
+            cursor: 'pointer',
+            marginBottom: '16px',
+          }}
+        >
+          {showPw
+            ? <EyeOff size={18} />
+            : <Eye size={18} />}
+          {showPw ? 'Hide passwords' : 'Show passwords'}
+        </button>
+
+        <p style={{
+          fontSize: '0.85rem',
+          color: colors.textMuted,
+          marginBottom: '16px',
+        }}>
+          Changing your password will sign you out.
+          You will need to log in with your new password.
+        </p>
+
+        <button
+          type="submit"
+          disabled={busy}
+          style={btnStyle}
+        >
+          {submitting ? 'Updating...' : 'Update Password'}
+        </button>
+      </form>
+
+      <button
+        type="button"
+        onClick={onBack}
+        disabled={busy}
+        style={{
+          width: '100%',
+          background: 'none',
+          border: 'none',
+          color: colors.secondary,
+          cursor: 'pointer',
+          marginTop: '16px',
+          padding: '12px',
+        }}
+      >
+        Back to Profile
       </button>
-      <button onClick={onBack} disabled={submitting} style={linkBtn}>Back to Profile</button>
-    </>
+    </div>
   );
-};
-
-export default Settings;
+}

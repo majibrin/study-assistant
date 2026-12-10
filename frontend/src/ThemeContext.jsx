@@ -1,36 +1,129 @@
-import React, { createContext, useContext, useEffect, useState, useMemo } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useState,
+  useMemo,
+  useCallback,
+} from 'react';
+
 import { themes } from './theme';
 
-const ThemeContext = createContext();
+const ThemeContext = createContext(null);
 
-export const ThemeProvider = ({ children }) => {
-  const [preference, setPreference] = useState(() => localStorage.getItem('theme_preference') || 'system');
-  const [systemDark, setSystemDark] = useState(() => window.matchMedia('(prefers-color-scheme: dark)').matches);
+const STORAGE_KEY = 'theme_preference';
+const SYSTEM_QUERY = '(prefers-color-scheme: dark)';
+const VALID_PREFERENCES = ['system', 'light', 'dark'];
 
-  useEffect(() => {
-    const mq = window.matchMedia('(prefers-color-scheme: dark)');
-    const handler = (e) => setSystemDark(e.matches);
-    mq.addEventListener('change', handler);
-    return () => mq.removeEventListener('change', handler);
+function getSavedPreference() {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+
+    return VALID_PREFERENCES.includes(saved)
+      ? saved
+      : 'system';
+  } catch {
+    return 'system';
+  }
+}
+
+function getSystemDark() {
+  return window.matchMedia(SYSTEM_QUERY).matches;
+}
+
+export function ThemeProvider({ children }) {
+  const [preference, updatePreference] =
+    useState(getSavedPreference);
+
+  const [systemDark, setSystemDark] =
+    useState(getSystemDark);
+
+  const setPreference = useCallback(value => {
+    if (VALID_PREFERENCES.includes(value)) {
+      updatePreference(value);
+    }
   }, []);
 
   useEffect(() => {
-    localStorage.setItem('theme_preference', preference);
+    const mediaQuery = window.matchMedia(SYSTEM_QUERY);
+
+    const handleChange = event => {
+      setSystemDark(event.matches);
+    };
+
+    mediaQuery.addEventListener('change', handleChange);
+
+    return () => {
+      mediaQuery.removeEventListener(
+        'change',
+        handleChange
+      );
+    };
+  }, []);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STORAGE_KEY, preference);
+    } catch {
+      // Theme remains usable without persistent storage.
+    }
   }, [preference]);
 
-  const mode = preference === 'system' ? (systemDark ? 'dark' : 'light') : preference;
+  const mode = preference === 'system'
+    ? systemDark ? 'dark' : 'light'
+    : preference;
+
   const colors = themes[mode];
 
   useEffect(() => {
-    document.documentElement.style.colorScheme = mode;
-    document.body.style.background = colors.bg;
+    const root = document.documentElement;
+
+    root.dataset.theme = mode;
+    root.style.colorScheme = mode;
+
+    Object.entries(colors).forEach(([name, value]) => {
+      const cssName = name.replace(
+        /[A-Z]/g,
+        letter => `-${letter.toLowerCase()}`
+      );
+
+      root.style.setProperty(
+        `--color-${cssName}`,
+        value
+      );
+    });
+
+    document.body.style.backgroundColor = colors.bg;
     document.body.style.color = colors.text;
-    document.body.style.transition = 'background-color 0.2s, color 0.2s';
   }, [mode, colors]);
 
-  const value = useMemo(() => ({ preference, setPreference, mode, colors }), [preference, mode, colors]);
+  const value = useMemo(() => ({
+    preference,
+    setPreference,
+    mode,
+    colors,
+  }), [
+    preference,
+    setPreference,
+    mode,
+    colors,
+  ]);
 
-  return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
-};
+  return (
+    <ThemeContext.Provider value={value}>
+      {children}
+    </ThemeContext.Provider>
+  );
+}
 
-export const useTheme = () => useContext(ThemeContext);
+export function useTheme() {
+  const context = useContext(ThemeContext);
+
+  if (!context) {
+    throw new Error(
+      'useTheme must be used within ThemeProvider'
+    );
+  }
+
+  return context;
+}

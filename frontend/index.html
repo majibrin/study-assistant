@@ -2,12 +2,110 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/x-icon" href="https://res.cloudinary.com/dys8am55x/image/upload/v1768131222/loader_riacbw.png" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Thinkora</title>
+
+    <!-- Mobile responsiveness -->
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+
+    <!-- Primary SEO -->
+    <title>Thinkora - AI Study Assistant for Students</title>
+
+    <meta
+      name="description"
+      content="Study smarter with Thinkora, an AI-powered study assistant that simplifies your notes, generates practice questions and tracks your learning progress."
+    />
+
+    <meta name="author" content="Thinkora" />
+    <meta name="robots" content="index, follow" />
+
+    <link
+      rel="canonical"
+      href="https://study-assistant-mvp.vercel.app/"
+    />
+
+    <!-- Open Graph: WhatsApp, Facebook and LinkedIn -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Thinkora" />
+    <meta property="og:locale" content="en_NG" />
+
+    <meta
+      property="og:title"
+      content="Thinkora - Study Smarter with AI"
+    />
+
+    <meta
+      property="og:description"
+      content="Turn your study notes into clear explanations and practice questions. Discover your weak topics and improve your academic performance."
+    />
+
+    <meta
+      property="og:url"
+      content="https://study-assistant-mvp.vercel.app/"
+    />
+
+    <!-- Twitter / X -->
+    <meta name="twitter:card" content="summary" />
+
+    <meta
+      name="twitter:title"
+      content="Thinkora - Study Smarter with AI"
+    />
+
+    <meta
+      name="twitter:description"
+      content="Your AI-powered companion for smarter studying, practice questions and progress tracking."
+    />
+
+    <!-- Browser appearance -->
+    <meta name="theme-color" content="#1e8449" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="application-name" content="Thinkora" />
+
+    <!-- Favicon -->
+    <link
+      rel="icon"
+      type="image/png"
+      href="https://res.cloudinary.com/dys8am55x/image/upload/v1768131222/loader_riacbw.png"
+    />
+      <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "Thinkora",
+  "url": "https://study-assistant-mvp.vercel.app/",
+  "description": "An AI-powered study assistant that simplifies study notes, generates practice questions and tracks learning progress.",
+  "applicationCategory": "EducationalApplication",
+  "operatingSystem": "Any",
+  "browserRequirements": "Requires JavaScript",
+  "inLanguage": "en",
+  "audience": {
+    "@type": "EducationalAudience",
+    "educationalRole": "student"
+  },
+  "featureList": [
+    "AI-powered study explanations",
+    "Practice questions",
+    "Quiz assessment",
+    "Study history",
+    "Learning progress tracking",
+    "Weak topic identification",
+    "Personalized learning"
+  ]
+}
+    </script>
   </head>
+
   <body>
+    <noscript>
+      Thinkora requires JavaScript to provide AI-powered
+      explanations, practice questions and progress tracking.
+      Please enable JavaScript in your browser.
+    </noscript>
+
     <div id="root"></div>
+
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>
