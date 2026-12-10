@@ -1,9 +1,17 @@
-import React, { useState, useEffect, useMemo } from 'react';
-import { makeAuthAxios, authAPI, profileAPI, studyAPI, adminAPI } from './api';
+import { useState, useEffect } from 'react';
+import { AuthProvider, useAuth } from './AuthContext';
+import { authAPI, getAPIError } from './api';
+
+import useProfile from './hooks/useProfile';
+import useStudy from './hooks/useStudy';
+import useHistory from './hooks/useHistory';
+import useAdmin from './hooks/useAdmin';
+
 import Layout from './components/Layout';
 import Loader from './components/Loader';
 import Navbar from './components/Navbar';
 import BottomNav from './components/BottomNav';
+
 import Landing from './components/screens/Landing';
 import Login from './components/screens/Login';
 import Register from './components/screens/Register';
@@ -19,278 +27,431 @@ import AdminDashboard from './components/screens/AdminDashboard';
 
 const AUTH_SCREENS = ['landing', 'login', 'register'];
 
-const EMPTY_PROFILE = {
-  username: '', email: '', avatar_url: '',
-  university: '', department: '', city: '',
-  language: 'english', level: '', study_goal: '', exam_focus: '',
-  streak: 0, total_notes: 0, topic_stats: {}
+const EMPTY_FORM = {
+  identifier: '',
+  username: '',
+  first_name: '',
+  last_name: '',
+  email: '',
+  phone_number: '',
+  password: '',
+  confirm_password: '',
 };
 
-const EMPTY_FORM = { username: '', email: '', password: '' };
-
 export default function App() {
-  const initialToken = localStorage.getItem('access') || null;
-  const [screen, setScreen] = useState(initialToken ? 'home' : 'landing');
-  const [isNewUser, setIsNewUser] = useState(false);
-  const [isStaff, setIsStaff] = useState(false);
-  const [adminData, setAdminData] = useState(null);
-  const [note, setNote] = useState('');
-  const [result, setResult] = useState(null);
-  const [selected, setSelected] = useState({});
-  const [submitted, setSubmitted] = useState(false);
-  const [score, setScore] = useState(null);
-  const [loading, setLoading] = useState(false);
-  const [history, setHistory] = useState([]);
-  const [token, setToken] = useState(initialToken);
-  const [username, setUsername] = useState(localStorage.getItem('username') || null);
+  return (
+    <AuthProvider>
+      <AppContent />
+    </AuthProvider>
+  );
+}
+
+function AppContent() {
+  const auth = useAuth();
+
+  return auth.isAuthenticated
+    ? <AuthenticatedApp />
+    : <PublicApp />;
+}
+
+function PublicApp() {
+  const auth = useAuth();
+
+  const [screen, setScreen] = useState('landing');
   const [form, setForm] = useState(EMPTY_FORM);
-  const [authError, setAuthError] = useState('');
-  const [profile, setProfile] = useState(EMPTY_PROFILE);
-  const [profileMsg, setProfileMsg] = useState('');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(false);
 
-  const authAxios = useMemo(() => makeAuthAxios(token), [token]);
-
-  useEffect(() => {
-    if (initialToken) {
-      fetchProfile(makeAuthAxios(initialToken));
-    }
-  }, []);
-
-  const fetchProfile = async (ax) => {
-    try {
-      const res = await profileAPI.get(ax || authAxios);
-      setProfile({
-        username: res.data.username || '',
-        email: res.data.email || '',
-        avatar_url: res.data.avatar_url || '',
-        university: res.data.university || '',
-        department: res.data.department || '',
-        city: res.data.city || '',
-        language: res.data.language || 'english',
-        level: res.data.level || '',
-        study_goal: res.data.study_goal || '',
-        exam_focus: res.data.exam_focus || '',
-        streak: res.data.streak || 0,
-        total_notes: res.data.total_notes || 0,
-        topic_stats: res.data.topic_stats || {},
-      });
-      setIsStaff(!!res.data.is_staff);
-    } catch (e) {}
+  const navigate = (destination) => {
+    setForm(EMPTY_FORM);
+    setError('');
+    setScreen(destination);
   };
 
-  const goToLogin = () => { setForm(EMPTY_FORM); setAuthError(''); setScreen('login'); };
-  const goToRegister = () => { setForm(EMPTY_FORM); setAuthError(''); setScreen('register'); };
-
-  const handleRegister = async () => {
-    setAuthError('');
-    try {
-      const res = await authAPI.register(form);
-      localStorage.setItem('access', res.data.access);
-      localStorage.setItem('refresh', res.data.refresh);
-      localStorage.setItem('username', res.data.username);
-      setToken(res.data.access);
-      setUsername(res.data.username);
-      setIsStaff(!!res.data.is_staff);
-      setIsNewUser(true);
-      setForm(EMPTY_FORM);
-      setScreen('profile');
-    } catch (e) {
-      setAuthError(e.response?.data?.error || 'Registration failed.');
-    }
+  const updateField = (field, value) => {
+    setForm(prev => ({ ...prev, [field]: value }));
+    setError('');
   };
 
   const handleLogin = async () => {
-    setAuthError('');
+    if (loading) return;
+
+    setLoading(true);
+    setError('');
+
     try {
-      const res = await authAPI.login({ username: form.username, password: form.password });
-      localStorage.setItem('access', res.data.access);
-      localStorage.setItem('refresh', res.data.refresh);
-      localStorage.setItem('username', res.data.username);
-      const newToken = res.data.access;
-      setToken(newToken);
-      setUsername(res.data.username);
-      setIsNewUser(false);
-      setIsStaff(!!res.data.is_staff);
-      const ax = makeAuthAxios(newToken);
-      await fetchProfile(ax);
-      setForm(EMPTY_FORM);
-      setScreen('home');
-    } catch (e) {
-      setAuthError(e.response?.data?.error || 'Login failed.');
+      await auth.login(
+        form.identifier || form.username,
+        form.password
+      );
+    } catch (err) {
+      setError(getAPIError(err, 'Login failed.'));
+    } finally {
+      setLoading(false);
     }
   };
+
+  const handleRegister = async () => {
+    if (loading) return;
+
+    setLoading(true);
+    setError('');
+
+    try {
+      const payload = {
+        first_name: form.first_name,
+        last_name: form.last_name,
+        username: form.username,
+        email: form.email,
+        password: form.password,
+        confirm_password: form.confirm_password,
+      };
+
+      if (form.phone_number.trim()) {
+        payload.phone_number = form.phone_number.trim();
+      }
+
+      await auth.register(payload);
+    } catch (err) {
+      setError(getAPIError(err, 'Registration failed.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <Layout centered={AUTH_SCREENS.includes(screen)}>
+      {screen === 'landing' && (
+        <Landing
+          onLogin={() => navigate('login')}
+          onRegister={() => navigate('register')}
+        />
+      )}
+
+      {screen === 'login' && (
+        <Login
+          form={form}
+          onChange={updateField}
+          onSubmit={handleLogin}
+          onRegisterLink={() => navigate('register')}
+          error={error}
+          loading={loading}
+        />
+      )}
+
+      {screen === 'register' && (
+        <Register
+          form={form}
+          onChange={updateField}
+          onSubmit={handleRegister}
+          onLoginLink={() => navigate('login')}
+          error={error}
+          loading={loading}
+        />
+      )}
+    </Layout>
+  );
+}
+
+function AuthenticatedApp() {
+  const auth = useAuth();
+  const profile = useProfile();
+  const study = useStudy();
+  const library = useHistory();
+  const admin = useAdmin();
+
+  const [screen, setScreen] = useState('home');
+  const [initializing, setInitializing] = useState(true);
+  const [startupError, setStartupError] = useState('');
+  const [isNewUser, setIsNewUser] = useState(false);
+
+  const { fetchProfile } = profile;
+  const { setUser } = auth;
+
+  useEffect(() => {
+    let active = true;
+
+    const initialize = async () => {
+      const data = await fetchProfile();
+
+      if (!active) return;
+
+      if (data) {
+        setUser(data);
+
+        if (!data.department && !data.level) {
+          setIsNewUser(true);
+          setScreen('profile');
+        }
+      } else {
+        setStartupError('Could not load your profile.');
+      }
+
+      setInitializing(false);
+    };
+
+    initialize();
+
+    return () => {
+      active = false;
+    };
+  }, [fetchProfile, setUser]);
 
   const handleLogout = async () => {
     try {
-      await authAPI.logout(authAxios, localStorage.getItem('refresh'));
-    } catch (e) {}
-    localStorage.clear();
-    setToken(null);
-    setUsername(null);
-    setNote('');
-    setResult(null);
-    setSelected({});
-    setSubmitted(false);
-    setScore(null);
-    setHistory([]);
-    setProfile(EMPTY_PROFILE);
-    setForm(EMPTY_FORM);
-    setIsStaff(false);
-    setAdminData(null);
-    setScreen('landing');
+      await auth.logout();
+    } catch {
+      // The local session is cleared by AuthContext.
+    }
+  };
+
+  const openProfile = async () => {
+    setIsNewUser(false);
+    setScreen('profile');
+    await profile.fetchProfile();
   };
 
   const handleSaveProfile = async () => {
-    setProfileMsg('');
-    try {
-      await profileAPI.update(authAxios, profile);
-      setProfileMsg('Profile saved!');
-      setTimeout(() => { setProfileMsg(''); setIsNewUser(false); setScreen('home'); }, 1000);
-    } catch (e) {
-      setProfileMsg('Failed to save profile.');
+    if (await profile.saveProfile()) {
+      setIsNewUser(false);
+      setScreen('home');
     }
   };
 
-  const handleAvatarUpload = async (url) => {
-    setProfile(p => ({ ...p, avatar_url: url }));
-    try {
-      await profileAPI.update(authAxios, { avatar_url: url });
-    } catch (e) {
-      alert('Failed to save avatar.');
-    }
-  };
+  const handleChangePassword = async (
+    oldPassword,
+    newPassword,
+    confirmPassword = newPassword
+  ) => {
+    await authAPI.changePassword(auth.authAxios, {
+      old_password: oldPassword,
+      new_password: newPassword,
+      confirm_password: confirmPassword,
+    });
 
-  const handleChangePassword = async (currentPw, newPw) => {
-    await authAPI.changePassword(authAxios, { current_password: currentPw, new_password: newPw });
+    auth.clearSession();
   };
 
   const handleExplain = async () => {
-    if (!note) return alert('Paste your notes first!');
-    setLoading(true);
-    try {
-      const res = await studyAPI.explain(authAxios, note);
-      setResult(res.data);
-      setSelected({});
-      setSubmitted(false);
-      setScore(null);
-      setNote('');
-      await fetchProfile();
+    if (await study.explain()) {
       setScreen('explanation');
-    } catch (e) { alert('AI error, try again!'); }
-    setLoading(false);
+      await profile.fetchProfile();
+    }
   };
 
   const handleSubmitQuiz = async () => {
-    if (Object.keys(selected).length === 0) return alert('Answer at least one question first.');
-    try {
-      const res = await studyAPI.submitQuiz(authAxios, result.id, selected);
-      setScore(res.data.score);
-      setSubmitted(true);
-      await fetchProfile();
-    } catch (e) { alert('Failed to submit quiz.'); }
+    if (await study.submitQuiz()) {
+      await profile.fetchProfile();
+    }
   };
 
-  const fetchHistory = async () => {
-    setLoading(true);
-    try {
-      const res = await studyAPI.getHistory(authAxios);
-      setHistory(res.data);
-      setScreen('history');
-    } catch (e) { alert('Could not load library'); }
-    setLoading(false);
+  const openLibrary = async () => {
+    setScreen('history');
+    await library.fetchHistory();
   };
 
-  const fetchDashboard = async () => {
-    setLoading(true);
-    try {
-      await fetchProfile();
-      const res = await studyAPI.getHistory(authAxios);
-      setHistory(res.data);
-      setScreen('dashboard');
-    } catch (e) { alert('Could not load dashboard'); }
-    setLoading(false);
+  const openSavedStudy = async (summary) => {
+    const data = await library.openStudy(summary.id);
+
+    if (data) {
+      study.restoreStudy(data);
+      setScreen('explanation');
+    }
   };
 
-  const fetchAdminDashboard = async () => {
-    setLoading(true);
-    try {
-      const res = await adminAPI.getAnalytics(authAxios);
-      setAdminData(res.data);
-      setScreen('admin');
-    } catch (e) { alert('Could not load admin analytics'); }
-    setLoading(false);
+  const openDashboard = async () => {
+    setScreen('dashboard');
+
+    await Promise.all([
+      profile.fetchProfile(),
+      library.fetchHistory(),
+    ]);
+  };
+
+  const openAdmin = async () => {
+    if (!profile.profile.is_staff) return;
+
+    setScreen('admin');
+    await admin.fetchAnalytics();
   };
 
   const clearHistory = async () => {
-    if (!window.confirm('Clear all saved studies?')) return;
-    await studyAPI.clearHistory(authAxios);
-    setHistory([]);
+    if (!window.confirm('Clear all saved studies?')) {
+      return;
+    }
+
+    await library.clearHistory();
   };
 
-  const handleSelect = (qi, idx) => {
-    if (!submitted) setSelected(prev => ({ ...prev, [qi]: idx }));
+  const deleteStudy = async (id) => {
+    if (!window.confirm('Delete this saved study?')) {
+      return;
+    }
+
+    await library.deleteStudy(id);
   };
 
-  const weakTopics = Object.entries(profile.topic_stats || {})
-    .filter(([, count]) => count >= 5)
-    .map(([t]) => t);
+  const weakTopics = Object.entries(
+    profile.profile.topic_performance || {}
+  )
+    .filter(([, performance]) =>
+      performance.attempts > 0 &&
+      performance.average_score < 50
+    )
+    .map(([topic]) => topic);
 
-  const showBottomNav = !AUTH_SCREENS.includes(screen) && (screen !== 'profile' || !isNewUser) && !['admin', 'settings'].includes(screen);
+  const showBottomNav =
+    !(screen === 'profile' && isNewUser) &&
+    !['admin', 'settings'].includes(screen);
 
-  if (loading) return <Loader />;
+  if (initializing) return <Loader />;
+
+  if (startupError) {
+    return (
+      <Layout centered>
+        <p role="alert">{startupError}</p>
+        <button onClick={() => window.location.reload()}>
+          Retry
+        </button>
+        <button onClick={handleLogout}>
+          Log out
+        </button>
+      </Layout>
+    );
+  }
+
+  const screenError =
+    ['input', 'questions'].includes(screen)
+      ? study.error
+      : ['history', 'dashboard'].includes(screen)
+        ? library.error || profile.error
+        : screen === 'admin'
+          ? admin.error
+          : '';
 
   return (
-    <Layout centered={AUTH_SCREENS.includes(screen)} withBottomNav={showBottomNav}>
-      <style>{`body, html, #root { margin: 0; padding: 0; width: 100%; } p, li { text-align: left; }`}</style>
+    <Layout withBottomNav={showBottomNav}>
+      <Navbar
+        username={profile.profile.username}
+        avatarUrl={profile.profile.avatar_url}
+        onProfile={openProfile}
+      />
 
-      {!AUTH_SCREENS.includes(screen) && (
-        <Navbar username={username} avatarUrl={profile.avatar_url} onProfile={() => { fetchProfile(); setIsNewUser(false); setScreen('profile'); }} />
+      {screenError && (
+        <p role="alert">{screenError}</p>
       )}
 
-      {screen === 'landing' && <Landing onLogin={goToLogin} onRegister={goToRegister} />}
-      {screen === 'login' && <Login form={form} onChange={(k, v) => setForm(f => ({ ...f, [k]: v }))} onSubmit={handleLogin} onRegisterLink={goToRegister} error={authError} />}
-      {screen === 'register' && <Register form={form} onChange={(k, v) => setForm(f => ({ ...f, [k]: v }))} onSubmit={handleRegister} onLoginLink={goToLogin} error={authError} />}
+      {screen === 'home' && (
+        <Home
+          profile={profile.profile}
+          weakTopics={weakTopics}
+          onStudy={() => setScreen('input')}
+          onLibrary={openLibrary}
+          onDashboard={openDashboard}
+        />
+      )}
+
       {screen === 'profile' && (
         <Profile
-          profile={profile}
-          onChange={(k, v) => setProfile(p => ({ ...p, [k]: v }))}
+          profile={profile.profile}
+          onChange={profile.updateField}
           onSave={handleSaveProfile}
-          onSkip={() => { setIsNewUser(false); setScreen('home'); }}
+          onSkip={() => {
+            setIsNewUser(false);
+            setScreen('home');
+          }}
           onLogout={handleLogout}
-          message={profileMsg}
+          message={profile.error || profile.message}
+          saving={profile.saving}
           isNewUser={isNewUser}
-          isStaff={isStaff}
-          onAdmin={fetchAdminDashboard}
+          isStaff={profile.profile.is_staff}
+          onAdmin={openAdmin}
           onSettings={() => setScreen('settings')}
-          onAvatarUpload={handleAvatarUpload}
+          onAvatarUpload={profile.updateAvatar}
         />
       )}
-      {screen === 'settings' && <Settings onChangePassword={handleChangePassword} onBack={() => setScreen('profile')} />}
-      {screen === 'home' && <Home onStudy={() => setScreen('input')} onLibrary={fetchHistory} onDashboard={fetchDashboard} profile={profile} weakTopics={weakTopics} />}
-      {screen === 'input' && <Input note={note} onChange={setNote} onSubmit={handleExplain} onBack={() => setScreen('home')} loading={loading} />}
-      {screen === 'explanation' && result && <Explanation result={result} onQuestions={() => setScreen('questions')} onHome={() => setScreen('home')} />}
-      {screen === 'questions' && result && (
+
+      {screen === 'settings' && (
+        <Settings
+          onChangePassword={handleChangePassword}
+          onBack={() => setScreen('profile')}
+        />
+      )}
+
+      {screen === 'input' && (
+        <Input
+          note={study.note}
+          onChange={study.setNote}
+          onSubmit={handleExplain}
+          onBack={() => setScreen('home')}
+          loading={study.generating}
+        />
+      )}
+
+      {screen === 'explanation' && study.result && (
+        <Explanation
+          result={study.result}
+          onQuestions={() => setScreen('questions')}
+          onHome={() => setScreen('home')}
+        />
+      )}
+
+      {screen === 'questions' && study.result && (
         <Questions
-          questions={result.questions}
-          selected={selected}
-          onSelect={handleSelect}
+          questions={study.result.questions}
+          selected={study.selected}
+          onSelect={study.selectAnswer}
           onBack={() => setScreen('explanation')}
           onSubmit={handleSubmitQuiz}
-          submitted={submitted}
-          score={score}
+          submitted={study.submitted}
+          submitting={study.submitting}
+          score={study.score}
+          quizResults={study.result.quiz_results}
         />
       )}
-      {screen === 'history' && <History history={history} onOpen={(s) => { setResult(s); setSelected({}); setSubmitted(!!s.score); setScore(s.score ?? null); setScreen('explanation'); }} onClear={clearHistory} onHome={() => setScreen('home')} />}
-      {screen === 'dashboard' && <Dashboard profile={profile} notes={history} onHome={() => setScreen('home')} onStudy={() => setScreen('input')} />}
-      {screen === 'admin' && <AdminDashboard data={adminData} onHome={() => setScreen('home')} />}
+
+      {screen === 'history' && (
+        library.loading ? <Loader /> : (
+          <History
+            history={library.history}
+            onOpen={openSavedStudy}
+            onClear={clearHistory}
+            onDelete={deleteStudy}
+            deleting={library.deleting}
+            onHome={() => setScreen('home')}
+          />
+        )
+      )}
+
+      {screen === 'dashboard' && (
+        library.loading || profile.loading
+          ? <Loader />
+          : <Dashboard
+              profile={profile.profile}
+              notes={library.history}
+              onHome={() => setScreen('home')}
+              onStudy={() => setScreen('input')}
+            />
+      )}
+
+      {screen === 'admin' && (
+        admin.loading ? <Loader /> : (
+          admin.adminData && (
+            <AdminDashboard
+              data={admin.adminData}
+              onHome={() => setScreen('home')}
+            />
+          )
+        )
+      )}
 
       {showBottomNav && (
         <BottomNav
           screen={screen}
           onHome={() => setScreen('home')}
           onStudy={() => setScreen('input')}
-          onDashboard={fetchDashboard}
-          onProfile={() => { fetchProfile(); setIsNewUser(false); setScreen('profile'); }}
+          onDashboard={openDashboard}
+          onProfile={openProfile}
         />
       )}
     </Layout>

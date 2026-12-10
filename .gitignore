@@ -1,7 +1,31 @@
+# Python
 __pycache__/
-*.pyc
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Local database
 db.sqlite3
+db.sqlite3-journal
+
+# Environment variables
 .env
+.env.*
+!.env.example
+
+# Frontend
 node_modules/
 dist/
-.env
+.vite/
+
+# Logs
+*.log
+
+# Deployment
+.vercel/
+
+# Editor and operating system
+.vscode/
+.idea/
+.DS_Store

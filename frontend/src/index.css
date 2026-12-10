@@ -1,4 +1,6 @@
-*, *::before, *::after { box-sizing: border-box; }
+*, *::before, *::after {
+  box-sizing: border-box;
+}
 
 :root {
   font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
@@ -10,23 +12,123 @@
   -moz-osx-font-smoothing: grayscale;
 }
 
-body, html, #root {
+html,
+body,
+#root {
   margin: 0;
   padding: 0;
-  min-height: 100vh;
-  min-width: 320px;
   width: 100%;
+  min-height: 100vh;
 }
 
-h1 { font-size: 3.2em; line-height: 1.1; }
+body {
+  background-color: var(--color-bg, #ffffff);
+  color: var(--color-text, #1c2733);
+  transition: background-color 0.2s, color 0.2s;
+}
+
+@supports (min-height: 100dvh) {
+  body,
+  #root,
+  .app-layout {
+    min-height: 100dvh;
+  }
+}
+
+h1, h2, h3, h4, h5, h6 {
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  font-size: clamp(1.8rem, 5vw, 2.5rem);
+}
+
+h2 {
+  font-size: 1.5rem;
+}
+
+h3 {
+  font-size: 1.2rem;
+}
+
+p, li {
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+
+button,
+input,
+textarea,
+select {
+  font-family: inherit;
+  font-size: inherit;
+}
 
 button {
   border-radius: 8px;
   padding: 0.6em 1.2em;
-  font-size: 1em;
   font-weight: 500;
-  font-family: inherit;
-  transition: border-color 0.2s, background-color 0.2s, color 0.2s;
+  cursor: pointer;
+  transition:
+    border-color 0.2s,
+    background-color 0.2s,
+    color 0.2s;
 }
 
-p, li { text-align: left; }
+button:disabled {
+  cursor: not-allowed;
+}
+
+input,
+textarea,
+select {
+  max-width: 100%;
+}
+
+textarea {
+  resize: vertical;
+}
+
+button:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible,
+a:focus-visible {
+  outline: 2px solid var(--color-primary, #1e8449);
+  outline-offset: 3px;
+}
+
+img {
+  max-width: 100%;
+}
+
+a {
+  color: var(--color-primary, #1e8449);
+}
+
+pre {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+pre,
+code {
+  font-family: ui-monospace, monospace;
+}
+
+::selection {
+  background: var(--color-primary, #1e8449);
+  color: var(--color-primary-text, #ffffff);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

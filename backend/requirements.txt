@@ -1,31 +1,22 @@
-asgiref==3.11.0
-certifi==2025.11.12
-cffi==2.0.0
-charset-normalizer==3.4.4
-cryptography==46.0.3
-defusedxml==0.7.1
-dj-database-url==3.1.0
+# Django framework
 Django==6.0
-django-cors-headers==4.9.0
-django-ratelimit==4.1.0
+
+# REST API and authentication
 djangorestframework==3.16.1
-djangorestframework_simplejwt==5.5.1
-djoser==2.3.3
-gunicorn==23.0.0
-idna==3.11
-oauthlib==3.3.1
-packaging==25.0
+djangorestframework-simplejwt==5.5.1
+django-cors-headers==4.9.0
+
+# Database
+dj-database-url==3.1.0
 psycopg2-binary==2.9.10
-pycparser==2.23
-PyJWT==2.10.1
+
+# Environment configuration
 python-decouple==3.8
-python-dotenv==1.2.1
-python3-openid==3.2.0
+
+# AI integration
 requests==2.32.5
-requests-oauthlib==2.0.0
-social-auth-app-django==5.6.0
-social-auth-core==4.8.1
-sqlparse==0.5.4
-tzdata==2025.3
-urllib3==2.6.2
+
+# Production deployment
+gunicorn==23.0.0
 whitenoise==6.11.0
+tzdata==2025.3
