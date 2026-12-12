@@ -160,8 +160,21 @@ REST_FRAMEWORK = {
         'register': '5/hour',
         'ai_generation': '20/hour',
         'password_change': '5/hour',
+        'file_extraction': '10/hour',
     },
 }
+
+
+# Study material uploads
+
+# Larger uploads are handled using temporary files.
+FILE_UPLOAD_MAX_MEMORY_SIZE = 1 * 1024 * 1024
+
+# Limit non-file request data.
+DATA_UPLOAD_MAX_MEMORY_SIZE = 2 * 1024 * 1024
+
+# Only one uploaded file per request.
+DATA_UPLOAD_MAX_NUMBER_FILES = 1
 
 
 # JWT authentication

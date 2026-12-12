@@ -778,3 +778,76 @@ class ClearHistoryView(AuthenticatedAPIView):
         return Response({
             "message": "History cleared."
         })
+
+
+# Study material extraction
+
+from rest_framework.parsers import MultiPartParser
+
+from .serializers import StudyFileUploadSerializer
+
+from .file_extractor import (
+    extract_file,
+    FileExtractionError,
+)
+
+
+class StudyFileExtractView(AuthenticatedAPIView):
+    parser_classes = [MultiPartParser]
+
+    throttle_classes = [
+        UserRateThrottle,
+        ScopedRateThrottle,
+    ]
+
+    throttle_scope = "file_extraction"
+
+    def post(self, request):
+        serializer = StudyFileUploadSerializer(
+            data=request.data
+        )
+
+        serializer.is_valid(
+            raise_exception=True
+        )
+
+        uploaded_file = serializer.validated_data[
+            "file"
+        ]
+
+        try:
+            result = extract_file(
+                uploaded_file
+            )
+
+        except FileExtractionError as exc:
+            return Response(
+                {
+                    "error": str(exc),
+                    "retryable": exc.status_code >= 500,
+                },
+                status=exc.status_code,
+            )
+
+        except Exception:
+            logger.exception(
+                "Unexpected file extraction failure."
+            )
+
+            return Response(
+                {
+                    "error": (
+                        "Unable to process this file. "
+                        "Please try again."
+                    ),
+                    "retryable": True,
+                },
+                status=(
+                    status.HTTP_500_INTERNAL_SERVER_ERROR
+                ),
+            )
+
+        return Response(
+            result,
+            status=status.HTTP_200_OK,
+        )
