@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useRef } from 'react';
 import { profileAPI, getAPIError } from '../api';
 import { useAuth } from '../AuthContext';
 
@@ -28,7 +28,6 @@ const EMPTY_PROFILE = {
 };
 
 const EDITABLE_FIELDS = [
-  'avatar_url',
   'university',
   'department',
   'city',
@@ -46,6 +45,9 @@ export default function useProfile() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
+
+  const savingRef = useRef(false);
+  const avatarSavingRef = useRef(false);
 
   const fetchProfile = useCallback(async () => {
     setLoading(true);
@@ -78,6 +80,11 @@ export default function useProfile() {
   };
 
   const saveProfile = async () => {
+    if (savingRef.current || avatarSavingRef.current) {
+      return false;
+    }
+
+    savingRef.current = true;
     setSaving(true);
     setError('');
     setMessage('');
@@ -103,11 +110,18 @@ export default function useProfile() {
       setError(getAPIError(err, 'Failed to save profile.'));
       return false;
     } finally {
+      savingRef.current = false;
       setSaving(false);
     }
   };
 
   const updateAvatar = async (url) => {
+    if (savingRef.current || avatarSavingRef.current) {
+      return false;
+    }
+
+    avatarSavingRef.current = true;
+    setSaving(true);
     setError('');
     setMessage('');
 
@@ -117,13 +131,20 @@ export default function useProfile() {
         { avatar_url: url }
       );
 
-      setProfile(prev => ({ ...prev, ...data }));
+      setProfile(prev => ({
+        ...prev,
+        avatar_url: data.avatar_url,
+      }));
+
       setMessage('Avatar updated successfully.');
 
       return true;
     } catch (err) {
       setError(getAPIError(err, 'Failed to update avatar.'));
       return false;
+    } finally {
+      avatarSavingRef.current = false;
+      setSaving(false);
     }
   };
 

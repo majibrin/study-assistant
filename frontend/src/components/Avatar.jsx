@@ -3,6 +3,7 @@ import { Camera, Loader2 } from 'lucide-react';
 
 import { useTheme } from '../ThemeContext';
 import {
+  CLOUDINARY_CONFIGURED,
   CLOUDINARY_UPLOAD_URL,
   CLOUDINARY_UPLOAD_PRESET,
 } from '../constants';
@@ -79,6 +80,14 @@ export default function Avatar({
     if (!canEdit || uploadLock.current) return;
 
     setError('');
+
+    if (!CLOUDINARY_CONFIGURED) {
+      setError(
+        'Profile picture upload is currently unavailable.'
+      );
+      return;
+    }
+
     fileRef.current?.click();
   };
 
@@ -93,19 +102,25 @@ export default function Avatar({
 
     setError('');
 
+    if (!CLOUDINARY_CONFIGURED) {
+      setError(
+        'Profile picture upload is currently unavailable.'
+      );
+      return;
+    }
+
     if (!ALLOWED_TYPES.includes(file.type)) {
       setError('Please select a JPG, PNG or WebP image.');
       return;
     }
 
-    if (file.size > MAX_FILE_SIZE) {
-      setError('Image size must not exceed 5 MB.');
+    if (file.size === 0) {
+      setError('The selected image is empty.');
       return;
     }
 
-    if (!CLOUDINARY_UPLOAD_URL ||
-        !CLOUDINARY_UPLOAD_PRESET) {
-      setError('Image upload is not configured.');
+    if (file.size > MAX_FILE_SIZE) {
+      setError('Image size must not exceed 5 MB.');
       return;
     }
 
@@ -118,6 +133,8 @@ export default function Avatar({
       () => controller.abort(),
       60000
     );
+
+    let imageUploaded = false;
 
     try {
       const formData = new FormData();
@@ -139,27 +156,69 @@ export default function Avatar({
 
       const data = await response.json();
 
-      if (!response.ok ||
-          typeof data.secure_url !== 'string' ||
-          !data.secure_url.startsWith('https://')) {
-        throw new Error('Image upload failed.');
+      clearTimeout(timeout);
+
+      if (!response.ok) {
+        if (import.meta.env.DEV) {
+          console.error(
+            'Cloudinary upload failed:',
+            response.status,
+            data?.error?.message
+          );
+        }
+
+        if (response.status === 429) {
+          setError(
+            'Too many upload requests. Please try again later.'
+          );
+        } else {
+          setError(
+            'Unable to upload image. Please try again.'
+          );
+        }
+
+        return;
       }
+
+      if (
+        typeof data?.secure_url !== 'string' ||
+        !data.secure_url.startsWith('https://')
+      ) {
+        setError(
+          'Unable to process the uploaded image.'
+        );
+        return;
+      }
+
+      imageUploaded = true;
 
       const saved = await onUploaded(data.secure_url);
 
       if (saved === false) {
-        throw new Error(
-          'Image uploaded, but profile could not be updated.'
-        );
+        throw new Error('Profile update failed.');
       }
 
       setFailedUrl(null);
+
     } catch (err) {
-      setError(
-        err.name === 'AbortError'
-          ? 'Upload timed out. Please try again.'
-          : err.message || 'Unable to upload image.'
-      );
+      if (import.meta.env.DEV) {
+        console.error('Avatar update failed:', err);
+      }
+
+      if (imageUploaded) {
+        setError(
+          'Image uploaded, but your profile could not be updated. Please try again.'
+        );
+      } else if (err.name === 'AbortError') {
+        setError(
+          'Upload timed out. Please try again.'
+        );
+      } else {
+        setError(
+          'Unable to upload image. Check your connection and try again.'
+        );
+      }
+
     } finally {
       clearTimeout(timeout);
       uploadLock.current = false;
