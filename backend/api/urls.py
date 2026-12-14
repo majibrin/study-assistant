@@ -1,4 +1,6 @@
 from django.urls import path
+from django.http import JsonResponse
+from django.views.decorators.http import require_GET
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from .views import (
@@ -20,7 +22,17 @@ from .views import (
 from .admin_views import AdminAnalyticsView
 
 
+@require_GET
+def health_check(request):
+    response = JsonResponse({'status': 'ok'})
+    response['Cache-Control'] = 'no-store'
+    return response
+
+
 urlpatterns = [
+    # Health check
+    path('health/', health_check, name='health_check'),
+
     # Authentication
     path('register/', RegisterView.as_view(), name='register'),
     path('login/', LoginView.as_view(), name='login'),

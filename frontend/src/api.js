@@ -30,7 +30,7 @@ export const tokenStorage = {
 
 export const publicAxios = axios.create({
   baseURL: API,
-  timeout: 30000,
+  timeout: 120000,
   headers: {
     'Content-Type': 'application/json',
   },
@@ -235,6 +235,12 @@ export const studyAPI = {
 
   clearHistory: (authAxios) =>
     authAxios.delete('/clear/'),
+
+  getDetail: (authAxios, id) =>
+    authAxios.get(`/saved/${id}/`),
+
+  deleteStudy: (authAxios, id) =>
+    authAxios.delete(`/saved/${id}/delete/`),
 };
 
 
@@ -243,62 +249,6 @@ export const studyAPI = {
 export const adminAPI = {
   getAnalytics: (authAxios) =>
     authAxios.get('/admin/analytics/'),
-};
-
-
-// Centralized API error handling
-
-export const getAPIError = (
-  error,
-  fallback = 'Something went wrong. Please try again.'
-) => {
-  if (error.code === 'ECONNABORTED') {
-    return 'The request timed out. Please try again.';
-  }
-
-  if (!error.response) {
-    return 'Unable to connect. Check your internet connection.';
-  }
-
-  const { status, data } = error.response;
-
-  if (typeof data?.detail === 'string') {
-    return data.detail;
-  }
-
-  if (typeof data?.message === 'string') {
-    return data.message;
-  }
-
-  if (typeof data?.error === 'string') {
-    return data.error;
-  }
-
-  if (status === 401) {
-    return 'Your session has expired. Please log in again.';
-  }
-
-  if (status === 403) {
-    return 'You do not have permission to perform this action.';
-  }
-
-  if (status === 429) {
-    return 'Too many requests. Please try again later.';
-  }
-
-  if (status === 502 || status === 503) {
-    return 'The service is temporarily unavailable.';
-  }
-
-  if (status === 504) {
-    return 'The service took too long to respond.';
-  }
-
-  if (status >= 500) {
-    return 'A server error occurred. Please try again later.';
-  }
-
-  return fallback;
 };
 
 
@@ -313,10 +263,151 @@ export const accountAPI = {
 };
 
 
-// Individual study management
+// Validation error formatting
 
-studyAPI.getDetail = (authAxios, id) =>
-  authAxios.get(`/saved/${id}/`);
+const FIELD_LABELS = {
+  username: 'Username',
+  email: 'Email',
+  first_name: 'First name',
+  last_name: 'Last name',
+  phone_number: 'Phone number',
+  identifier: 'Username or email',
+  password: 'Password',
+  confirm_password: 'Confirm password',
+  old_password: 'Current password',
+  new_password: 'New password',
+  note: 'Study material',
+};
 
-studyAPI.deleteStudy = (authAxios, id) =>
-  authAxios.delete(`/saved/${id}/delete/`);
+const extractMessages = (value) => {
+  if (typeof value === 'string') {
+    return value.trim() ? [value.trim()] : [];
+  }
+
+  if (Array.isArray(value)) {
+    return value.flatMap(extractMessages);
+  }
+
+  if (value && typeof value === 'object') {
+    return Object.values(value).flatMap(extractMessages);
+  }
+
+  return [];
+};
+
+const formatValidationErrors = (data) => {
+  if (Array.isArray(data)) {
+    return extractMessages(data).join(' ');
+  }
+
+  if (!data || typeof data !== 'object') {
+    return '';
+  }
+
+  return Object.entries(data)
+    .flatMap(([field, value]) => {
+      const messages = extractMessages(value);
+
+      if (!messages.length) return [];
+
+      if (['non_field_errors', 'detail', 'error', 'message'].includes(field)) {
+        return messages;
+      }
+
+      const label =
+        FIELD_LABELS[field] ||
+        field.replace(/_/g, ' ');
+
+      return messages.map(
+        message => `${label}: ${message}`
+      );
+    })
+    .join(' ');
+};
+
+
+// Centralized API error handling
+
+export const getAPIError = (
+  error,
+  fallback = 'Something went wrong. Please try again.'
+) => {
+  const requestUrl = error?.config?.url || '';
+
+  const isRegistration =
+    requestUrl.endsWith('/register/');
+
+  const isLogin =
+    requestUrl.endsWith('/login/');
+
+  if (
+    error?.code === 'ECONNABORTED' ||
+    error?.code === 'ETIMEDOUT'
+  ) {
+    if (isRegistration) {
+      return 'Registration could not be confirmed. Try signing in before registering again.';
+    }
+
+    return 'The request timed out. Please try again.';
+  }
+
+  if (!error?.response) {
+    if (isRegistration) {
+      return 'Registration could not be confirmed. Check your connection and try signing in.';
+    }
+
+    return 'Unable to connect. Please try again.';
+  }
+
+  const { status, data } = error.response;
+
+  if (status === 429) {
+    return 'Too many requests. Please try again later.';
+  }
+
+  if (status === 502 || status === 503) {
+    return 'The service is temporarily unavailable. Please try again.';
+  }
+
+  if (status === 504) {
+    if (isRegistration) {
+      return 'Registration could not be confirmed. Try signing in before registering again.';
+    }
+
+    return 'The service took too long to respond. Please try again.';
+  }
+
+  if (status >= 500) {
+    return 'A server error occurred. Please try again later.';
+  }
+
+  if (typeof data?.detail === 'string') {
+    return data.detail;
+  }
+
+  if (typeof data?.message === 'string') {
+    return data.message;
+  }
+
+  if (typeof data?.error === 'string') {
+    return data.error;
+  }
+
+  if (status === 400 || status === 422) {
+    return formatValidationErrors(data) || fallback;
+  }
+
+  if (status === 401) {
+    if (isLogin) {
+      return 'Invalid login credentials.';
+    }
+
+    return 'Your session has expired. Please log in again.';
+  }
+
+  if (status === 403) {
+    return 'You do not have permission to perform this action.';
+  }
+
+  return fallback;
+};
