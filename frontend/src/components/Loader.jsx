@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Loader2 } from 'lucide-react';
 
-import { LOADER_URL } from '../constants';
+import { LOADER_URL, APP_VERSION } from '../constants';
 import { useTheme } from '../ThemeContext';
 
 export default function Loader({
   message = 'Loading...',
   fullscreen = true,
+  startup = false,
 }) {
   const { colors } = useTheme();
   const [imageFailed, setImageFailed] = useState(false);
@@ -61,6 +62,17 @@ export default function Loader({
         />
       )}
 
+      {startup && (
+        <h2 style={{
+          color: colors.text,
+          fontSize: '1.5rem',
+          marginTop: '20px',
+          marginBottom: '0',
+        }}>
+          Thinkora
+        </h2>
+      )}
+
       <p style={{
         color: colors.primary,
         fontWeight: 'bold',
@@ -69,6 +81,23 @@ export default function Loader({
       }}>
         {message}
       </p>
+
+      {startup && (
+        <footer style={{
+          position: 'absolute',
+          bottom: 'calc(24px + env(safe-area-inset-bottom, 0px))',
+          left: 0,
+          right: 0,
+          color: colors.textMuted,
+          fontSize: '0.75rem',
+          textAlign: 'center',
+        }}>
+          <div>AI Study Assistant</div>
+          <div style={{ marginTop: '6px' }}>
+            Version {APP_VERSION}
+          </div>
+        </footer>
+      )}
 
       <style>{`
         .thinkora-loader-spin {

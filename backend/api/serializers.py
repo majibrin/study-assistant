@@ -523,3 +523,29 @@ class QuizResultSerializer(serializers.ModelSerializer):
         ]
 
         read_only_fields = fields
+
+
+# Study material upload
+
+class StudyFileUploadSerializer(serializers.Serializer):
+    file = serializers.FileField(
+        allow_empty_file=False,
+        max_length=255,
+        write_only=True,
+    )
+
+    def validate_file(self, value):
+        from .file_extractor import (
+            validate_file,
+            FileExtractionError,
+        )
+
+        try:
+            validate_file(value)
+
+        except FileExtractionError as exc:
+            raise serializers.ValidationError(
+                str(exc)
+            ) from exc
+
+        return value

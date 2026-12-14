@@ -1,6 +1,7 @@
 from django.urls import path
 from django.http import JsonResponse
 from django.views.decorators.http import require_GET
+
 from rest_framework_simplejwt.views import TokenRefreshView
 
 from .views import (
@@ -12,6 +13,7 @@ from .views import (
     ProfileView,
     ProfileUpdateView,
     ExplainNoteView,
+    StudyFileExtractView,
     QuizSubmitView,
     StudyHistoryView,
     StudyDetailView,
@@ -44,6 +46,9 @@ urlpatterns = [
     path('account/', PersonalInformationView.as_view(), name='personal_information'),
     path('stats/', ProfileView.as_view(), name='stats'),
     path('profile/update/', ProfileUpdateView.as_view(), name='update_profile'),
+
+    # Study material extraction
+    path('study/extract/', StudyFileExtractView.as_view(), name='extract_file'),
 
     # Study and quiz
     path('explain/', ExplainNoteView.as_view(), name='explain'),

@@ -1,5 +1,5 @@
 import axios from 'axios';
-import { API } from './constants';
+import { API as baseURL } from './constants';
 
 
 // Token storage
@@ -26,25 +26,29 @@ export const tokenStorage = {
 };
 
 
-// Public API client
+// Shared Axios configuration
 
-export const publicAxios = axios.create({
-  baseURL: API,
-  timeout: 120000,
+const defaultConfig = {
+  baseURL,
   headers: {
     'Content-Type': 'application/json',
   },
+};
+
+
+// Public API client
+
+export const publicAxios = axios.create({
+  ...defaultConfig,
+  timeout: 120000,
 });
 
 
 // Authenticated API client
 
 const authenticatedAxios = axios.create({
-  baseURL: API,
+  ...defaultConfig,
   timeout: 90000,
-  headers: {
-    'Content-Type': 'application/json',
-  },
 });
 
 
@@ -138,7 +142,8 @@ authenticatedAxios.interceptors.response.use(
     if (
       !originalRequest ||
       error.response?.status !== 401 ||
-      originalRequest._retry
+      originalRequest._retry ||
+      originalRequest.signal?.aborted
     ) {
       return Promise.reject(error);
     }
@@ -221,6 +226,24 @@ export const profileAPI = {
 // Study endpoints
 
 export const studyAPI = {
+  extractFile: (authAxios, file, signal) => {
+    const formData = new FormData();
+
+    formData.append('file', file);
+
+    return authAxios.post(
+      '/study/extract/',
+      formData,
+      {
+        headers: {
+          'Content-Type': undefined,
+        },
+        timeout: 180000,
+        signal,
+      }
+    );
+  },
+
   explain: (authAxios, note) =>
     authAxios.post('/explain/', { note }),
 
@@ -277,6 +300,7 @@ const FIELD_LABELS = {
   old_password: 'Current password',
   new_password: 'New password',
   note: 'Study material',
+  file: 'Uploaded file',
 };
 
 const extractMessages = (value) => {
@@ -340,12 +364,26 @@ export const getAPIError = (
   const isLogin =
     requestUrl.endsWith('/login/');
 
+  const isFileExtraction =
+    requestUrl.endsWith('/study/extract/');
+
+  if (
+    axios.isCancel(error) ||
+    error?.code === 'ERR_CANCELED'
+  ) {
+    return 'Request cancelled.';
+  }
+
   if (
     error?.code === 'ECONNABORTED' ||
     error?.code === 'ETIMEDOUT'
   ) {
     if (isRegistration) {
       return 'Registration could not be confirmed. Try signing in before registering again.';
+    }
+
+    if (isFileExtraction) {
+      return 'File processing took too long. Try a smaller file or fewer pages.';
     }
 
     return 'The request timed out. Please try again.';
@@ -361,7 +399,17 @@ export const getAPIError = (
 
   const { status, data } = error.response;
 
+  if (status === 413) {
+    return isFileExtraction
+      ? 'The uploaded file is too large. Choose a smaller file.'
+      : 'The request is too large.';
+  }
+
   if (status === 429) {
+    if (isFileExtraction) {
+      return 'Too many file extraction requests. Please try again later.';
+    }
+
     return 'Too many requests. Please try again later.';
   }
 
@@ -372,6 +420,10 @@ export const getAPIError = (
   if (status === 504) {
     if (isRegistration) {
       return 'Registration could not be confirmed. Try signing in before registering again.';
+    }
+
+    if (isFileExtraction) {
+      return 'File processing took too long. Try a smaller file or fewer pages.';
     }
 
     return 'The service took too long to respond. Please try again.';
