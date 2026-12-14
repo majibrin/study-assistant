@@ -1,7 +1,7 @@
 {
   "name": "thinkora-frontend",
   "private": true,
-  "version": "2.0.0",
+  "version": "2.2.0",
   "description": "Thinkora AI Study Assistant",
   "type": "module",
   "scripts": {

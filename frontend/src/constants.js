@@ -1,3 +1,9 @@
+import packageInfo from '../package.json';
+
+// Application metadata
+export const APP_VERSION = packageInfo.version;
+
+
 // Backend API configuration
 export const API = (
   import.meta.env.VITE_API_URL ||

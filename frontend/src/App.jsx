@@ -304,7 +304,7 @@ function AuthenticatedApp() {
     !(screen === 'profile' && isNewUser) &&
     !['admin', 'settings'].includes(screen);
 
-  if (initializing) return <Loader />;
+  if (initializing) return <Loader startup />;
 
   if (startupError) {
     return (

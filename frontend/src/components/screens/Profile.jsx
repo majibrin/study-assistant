@@ -10,6 +10,7 @@ import {
 
 import { useTheme } from '../../ThemeContext';
 import Avatar from '../Avatar';
+import { APP_VERSION } from '../../constants';
 
 const ACADEMIC_FIELDS = [
   {
@@ -499,6 +500,19 @@ export default function Profile({
           </button>
         </>
       )}
+
+      <footer style={{
+        textAlign: 'center',
+        color: colors.textMuted,
+        fontSize: '0.75rem',
+        marginTop: '28px',
+        paddingBottom: '12px',
+      }}>
+        <div>Thinkora AI Study Assistant</div>
+        <div style={{ marginTop: '4px' }}>
+          Version {APP_VERSION}
+        </div>
+      </footer>
     </div>
   );
 }

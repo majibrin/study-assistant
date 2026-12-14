@@ -12,6 +12,12 @@ from docx import Document
 from PIL import Image, ImageOps
 from pypdf import PdfReader
 from pdf2image import convert_from_bytes
+from pdf2image.exceptions import (
+    PDFInfoNotInstalledError,
+    PDFPopplerTimeoutError,
+    PDFPageCountError,
+    PDFSyntaxError,
+)
 import pytesseract
 
 
@@ -28,9 +34,9 @@ MAX_IMAGE_PIXELS = 20_000_000
 MAX_DOCX_EXPANDED_SIZE = 30 * 1024 * 1024
 MAX_DOCX_ENTRIES = 1000
 
-OCR_TIMEOUT = 15
-PDF_RENDER_TIMEOUT = 15
-DOC_TIMEOUT = 15
+OCR_TIMEOUT = 45
+PDF_RENDER_TIMEOUT = 30
+DOC_TIMEOUT = 30
 
 SUPPORTED_EXTENSIONS = {
     ".pdf",
@@ -437,6 +443,21 @@ def extract_file(uploaded_file):
 
     except FileExtractionError:
         raise
+
+    except PDFInfoNotInstalledError as exc:
+        raise ExtractionUnavailableError(
+            "PDF rendering is temporarily unavailable."
+        ) from exc
+
+    except PDFPopplerTimeoutError as exc:
+        raise ExtractionTimeoutError(
+            "PDF rendering took too long."
+        ) from exc
+
+    except (PDFPageCountError, PDFSyntaxError) as exc:
+        raise FileExtractionError(
+            "Unable to render this PDF document."
+        ) from exc
 
     except (
         Image.DecompressionBombError,

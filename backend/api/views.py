@@ -786,9 +786,9 @@ from rest_framework.parsers import MultiPartParser
 
 from .serializers import StudyFileUploadSerializer
 
-from .file_extractor import (
-    extract_file,
-    FileExtractionError,
+from .file_extractor import FileExtractionError
+from .extraction_controller import (
+    extract_file_isolated as extract_file,
 )
 
 
