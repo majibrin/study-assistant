@@ -173,7 +173,9 @@ export default function Avatar({
           );
         } else {
           setError(
-            'Unable to upload image. Please try again.'
+            `Upload failed (${response.status}): ${
+              data?.error?.message || 'Please try again.'
+            }`
           );
         }
 
